@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
     <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/draft-save.js?v=20261219"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root{
@@ -583,11 +584,13 @@ async function saveOrUpdateDraft(){
       tournament_name: draftState.tournamentName || null,
       updated_at: new Date().toISOString()
     };
-    const { error } = await client.from('draft_records').upsert(payload, { onConflict:'match_date,game_number,team_left,team_right' });
-    if(error) throw error;
-    await saveDraftState();
-    await loadAllDraftRecords();
-    alert('✅ Draft saved/updated.');
+    const result = await FFDraftSave.save(client, payload);
+    if(result.id){
+      await saveDraftState();
+      await loadAllDraftRecords();
+    }
+    const text = FFDraftSave.message(result);
+    if(text) alert(text);
   }catch(err){
     console.error('Failed to save draft record', err);
     alert('❌ Failed to save draft record:\n' + (err.message || err));
@@ -597,6 +600,7 @@ async function loadSpecificDraft(id){
   try{
     const { data, error } = await client.from('draft_records').select('state, match_date, game_number, team_left_score, team_right_score, map, tournament_name').eq('id', id).single();
     if(error) throw error;
+    FFDraftSave.opened(id);
     draftState = mergeState(data?.state || {});
     draftState.matchDate = data.match_date || draftState.matchDate;
     draftState.gameNumber = data.game_number || draftState.gameNumber;
@@ -675,6 +679,7 @@ function renderDraftHistory(){
 }
 function resetDraft(){
   if(!confirm('Reset the live draft board?')) return;
+  FFDraftSave.opened(null);
   const matchDate = document.getElementById('matchDate')?.value || new Date().toISOString().slice(0,10);
   draftState = blankDraftState();
   draftState.matchDate = matchDate;

@@ -15,6 +15,7 @@
   <script src="assets/js/app-config.js"></script>
 
     <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/draft-save.js?v=20261219"></script>
 <script>
     const client = supabase.createClient(
       (window.FF_CONFIG && window.FF_CONFIG.SUPABASE_URL) || 'https://ooutjrewmwsixghbouxi.supabase.co',
@@ -3181,6 +3182,7 @@ function renderCompactPassiveSummary(){
 }
 
 function resetDraft() {
+  FFDraftSave.opened(null);
   draftState = {
     bans: [null, null],
     picks: Array(8).fill(null),
@@ -3303,7 +3305,7 @@ async function loadDraftRecord() {
 
   const { data, error } = await client
     .from('draft_records')
-    .select('state, team_left_score, team_right_score, map, tournament_name, match_date, game_number')
+    .select('id, state, team_left_score, team_right_score, map, tournament_name, match_date, game_number')
     .eq('game_number', gameNumber)
     .eq('match_date', matchDate)
     .eq('team_left', teamLeft)
@@ -3314,6 +3316,7 @@ async function loadDraftRecord() {
     console.error("❌ Failed to load draft record:", error);
     alert(`No saved draft for Game ${gameNumber} on ${matchDate}`);
   } else {
+    FFDraftSave.opened(data.id);
     draftState = {
       bans: [null, null],
       picks: Array(8).fill(null),
@@ -3377,18 +3380,14 @@ async function saveOrUpdateDraft() {
     updated_at:       new Date().toISOString()
   };
 
-  const { error } = await client
-    .from('draft_records')
-    .upsert(payload, {
-      onConflict: 'match_date,game_number,team_left,team_right'
-    });
-
-  if (error) {
+  try {
+    const result = await FFDraftSave.save(client, payload);
+    const text = FFDraftSave.message(result);
+    if (text) alert(text);
+    if (result.id) loadAllDraftRecords();
+  } catch (error) {
     alert("❌ Failed to save draft:\n" + error.message);
-    console.error("Upsert Error:", error);
-  } else {
-    alert("✅ Draft saved/updated.");
-    loadAllDraftRecords();
+    console.error("Save error:", error);
   }
 }
 
@@ -3527,6 +3526,7 @@ async function loadSpecificDraft(id) {
     alert("❌ Failed to load specific draft.");
     return;
   }
+  FFDraftSave.opened(id);
 
   draftState = {
     bans: [null, null],
