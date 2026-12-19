@@ -11,10 +11,91 @@
     {id:'shortcut-ob55-weapons',kind:'Shortcut',title:'OB55 Weapon Reset — October 1',subtitle:'M7, Skorp, RPK, Hawk and class rebalance',url:'ff-update.html#ob55-weapons',query:'OB55 new weapons October 1',action:'redirect',tags:['OB55','Weapons','October 1'],priority:98,terms:'M7 Skorp RPK Hawk SMG shotgun assault rifle sniper marksman machine gun rebalance economy source',snippet:'Preview the four new weapons and the October 1 class-wide weapon meta reset.'},
     {id:'shortcut-ob55-caster',kind:'Shortcut',title:'OB55 Caster Checklist',subtitle:'Production and analysis talking points',url:'ff-update.html#ob55-broadcast',query:'OB55 caster broadcast notes',action:'redirect',tags:['OB55','Caster','Broadcast'],priority:97,terms:'caster analyst broadcast drop rotation team fight map analysis roster loadout timeline',snippet:'Fast production checklist for calling OB55 drops, rotations, fights, maps, and loadouts.'}
   ];
-  const INDEX = [
-    ...OB55_SHORTCUTS,
-    ...(Array.isArray(window.FF_SITE_SEARCH_INDEX) ? window.FF_SITE_SEARCH_INDEX : [])
-  ];
+  const INDEX = [...OB55_SHORTCUTS];
+
+  /* The search list is loaded the first time someone searches, not on every page.
+     It is then topped up from the live data files and the saved matches, so new
+     characters, weapons, players and teams are found without editing the list. */
+  let indexPromise = null;
+  let indexReady = false;
+  function loadScript(src){
+    return new Promise((resolve, reject) => {
+      const tag = document.createElement('script');
+      tag.src = src;
+      tag.onload = resolve;
+      tag.onerror = () => reject(new Error('Could not load ' + src));
+      document.head.appendChild(tag);
+    });
+  }
+  function refreshOpenResults(){
+    if(state.paletteOpen) renderPalette(document.getElementById('ffGlobalSearchInput')?.value || '');
+    else if(state.input && document.activeElement === state.input) renderDropdown(state.input);
+  }
+  async function addStaticList(){
+    if(!Array.isArray(window.FF_SITE_SEARCH_INDEX)) await loadScript('assets/js/global-search-index.js');
+    INDEX.push(...(window.FF_SITE_SEARCH_INDEX || []));
+  }
+  async function addReferenceFiles(){
+    const files = [['Character','character'],['Pet','pet'],['Weapon','weapon'],['Loadout','loadout']];
+    const lists = await Promise.all(files.map(([,f]) => fetch(f + '.json', { cache:'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => [])));
+    lists.forEach((list, i) => {
+      const [kind, file] = files[i];
+      const known = new Map(INDEX.filter(x => x.kind === kind).map(x => [compact(x.title), x]));
+      (Array.isArray(list) ? list : []).forEach(x => {
+        if(!x || !x.name) return;
+        const old = known.get(compact(x.name));
+        if(old){ if(x.image_url) old.image = x.image_url; return; }
+        INDEX.push({
+          id:`live-${file}-${compact(x.name)}`, kind, title:x.name,
+          subtitle:[x.skill || x.type, x.role, x.skill_type].filter(Boolean).join(' • '),
+          url:`${file}.html`, query:x.name, action:'modal', image:x.image_url || '', priority:70,
+          terms:typeof x.description === 'string' ? x.description : '', snippet:''
+        });
+      });
+    });
+  }
+  async function addMatchData(){
+    const client = window.__FF_SUPABASE_CLIENT;
+    if(!client || !window.FF_ACCESS?.canAccessPage?.('clash-data.html')) return;
+    if(!window.FFData) await loadScript('assets/js/ff-data.js?v=20261219');
+    const records = await window.FFData.loadMatches(client);
+    const players = new Map(), teams = new Map();
+    records.forEach(r => [[r.team_left,0],[r.team_right,4]].forEach(([team, start]) => {
+      if(!team) return;
+      const t = teams.get(team) || { matches:0, latest:r.tournament_name || '' };
+      t.matches++; teams.set(team, t);
+      r.state.playerCards.slice(start, start + 4).forEach(raw => {
+        const name = String(raw || '').trim(), key = compact(name);
+        if(!key) return;
+        const p = players.get(key) || { name, team, matches:0, latest:r.tournament_name || '' };
+        p.matches++; players.set(key, p);
+      });
+    }));
+    const games = n => `${n} saved ${n === 1 ? 'game' : 'games'}`;
+    players.forEach((p, key) => INDEX.push({
+      id:'cs-player-' + key, kind:'CS Player', title:p.name,
+      subtitle:`Player • ${p.team} • ${games(p.matches)}`, snippet:`Latest: ${p.latest}`,
+      url:'clash-data.html?ffplayer=' + encodeURIComponent(p.name), action:'go', direct:true, priority:72
+    }));
+    teams.forEach((t, team) => INDEX.push({
+      id:'cs-team-' + compact(team), kind:'CS Team', title:team,
+      subtitle:`Clash Squad team • ${games(t.matches)}`, snippet:`Latest: ${t.latest}`,
+      url:'clash-data.html?ffteam=' + encodeURIComponent(team), action:'go', direct:true, priority:60
+    }));
+  }
+  function ensureIndex(){
+    if(!indexPromise){
+      indexPromise = (async () => {
+        await addStaticList().catch(e => console.warn('[search]', e.message));
+        await addReferenceFiles().catch(e => console.warn('[search]', e.message));
+        indexReady = true;
+        refreshOpenResults();
+        await addMatchData().catch(e => console.warn('[search] match data:', e.message));
+        refreshOpenResults();
+      })();
+    }
+    return indexPromise;
+  }
   const MAX_RESULTS = 10;
   const SEARCH_INPUT_SELECTOR = 'input[type="search"], input[id*="search" i], input[placeholder*="search" i]';
   const INPUT_SKIP_SELECTOR = '.ff-global-search-input, [data-ff-search-ignore="true"]';
@@ -57,6 +138,7 @@
       .ff-global-search-kbd{border:1px solid rgba(255,255,255,.16);border-bottom-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08);border-radius:7px;padding:1px 6px;font-size:11px;color:#fff;}
       .ff-global-search-fab{position:fixed;z-index:2147482500;right:18px;bottom:18px;width:48px;height:48px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:linear-gradient(135deg,rgba(255,193,7,.95),rgba(255,112,67,.92));color:#111827;box-shadow:0 18px 50px rgba(0,0,0,.38);display:grid;place-items:center;cursor:pointer;}
       .ff-global-search-fab svg{width:22px;height:22px;}
+      @media (max-width:980px){body.ff-has-top-search .ff-global-search-fab{display:none;}}
       .ff-global-search-highlight{outline:2px solid rgba(255,193,7,.95)!important;outline-offset:4px!important;border-radius:14px!important;transition:outline-color .25s ease;}
       html[data-theme="light"] .ff-global-search-dropdown, html[data-theme="light"] .ff-global-search-palette, body.theme-light .ff-global-search-dropdown, body.theme-light .ff-global-search-palette{background:rgba(255,255,255,.97);color:#172036;border-color:rgba(10,20,40,.12);box-shadow:0 28px 80px rgba(20,30,60,.24);}
       html[data-theme="light"] .ff-global-search-result, body.theme-light .ff-global-search-result{background:rgba(10,20,40,.035);border-color:rgba(10,20,40,.09);color:#172036;}
@@ -150,6 +232,7 @@
   function iconFor(kind){
     const k=String(kind||'').toLowerCase();
     if(k.includes('team')) return 'TEAM';
+    if(k.includes('player')) return 'PLR';
     if(k.includes('weapon')) return 'WPN';
     if(k.includes('character')) return 'CHR';
     if(k.includes('pet')) return 'PET';
@@ -228,7 +311,7 @@
     state.results = search(query || '');
     state.active = Math.min(state.active, Math.max(0, state.results.length - 1));
     if(!state.results.length){
-      container.innerHTML = `<div class="ff-global-search-empty">No global results. Try a team tag, player name, weapon, character, pet, loadout, page, section, or dashboard term.</div>`;
+      container.innerHTML = !indexReady ? `<div class="ff-global-search-empty">Loading search…</div>` : `<div class="ff-global-search-empty">No global results. Try a team tag, player name, weapon, character, pet, loadout, page, section, or dashboard term.</div>`;
       return;
     }
     container.innerHTML = state.results.map((item,i)=>resultButton(item,i,query)).join('');
@@ -270,8 +353,8 @@
     const old = input.getAttribute('placeholder') || '';
     if(/search/i.test(old)) input.setAttribute('placeholder', 'Search entire site…');
     input.setAttribute('autocomplete','off');
-    input.addEventListener('focus', () => { state.input=input; renderDropdown(input); });
-    input.addEventListener('input', () => { state.input=input; state.active=0; debouncedDropdown(input); });
+    input.addEventListener('focus', () => { state.input=input; ensureIndex(); renderDropdown(input); });
+    input.addEventListener('input', () => { ensureIndex(); state.input=input; state.active=0; debouncedDropdown(input); });
     input.addEventListener('keydown', handleResultKeys);
     input.addEventListener('blur', () => setTimeout(hideDropdown, 160));
   }
@@ -286,6 +369,7 @@
   }
 
   function openPalette(seed=''){
+    ensureIndex();
     const {backdrop,palette}=ensurePalette();
     backdrop.style.display='block';
     palette.style.display='block';
@@ -326,6 +410,7 @@
 
   function absolutizeItemUrl(item){
     const url = new URL(item.url || 'home.html', location.href);
+    if(item.direct) return url;
     const q = item.query || item.title || '';
     if(q && !url.searchParams.get('ffq')) url.searchParams.set('ffq', q);
     if(item.kind && !url.searchParams.get('ffkind')) url.searchParams.set('ffkind', String(item.kind).toLowerCase());
@@ -343,7 +428,7 @@
   function openResult(item){
     closePalette(); hideDropdown();
     const url=absolutizeItemUrl(item);
-    if(sameFile(url)){
+    if(sameFile(url) && !item.direct){
       history.replaceState(null,'', url.pathname + url.search + url.hash);
       applyIncomingSearch(true);
     }else{
@@ -352,6 +437,8 @@
   }
 
   function createFloatingLauncher(){
+    // On small screens the round button covers page content, so pages with a top search bar drop it.
+    document.body.classList.toggle('ff-has-top-search', !!document.querySelector('.topbar input[id*="search" i]'));
     if(document.getElementById('ffGlobalSearchFab')) return;
     // Keep pages with no visible top search searchable. Hide if an input is visible near the top.
     const btn=document.createElement('button');
@@ -480,7 +567,6 @@
   }
 
   function init(){
-    if(!INDEX.length) return;
     injectStyles();
     enhanceAllInputs();
     ensurePalette();

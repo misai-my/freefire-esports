@@ -14,7 +14,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
 
-    <script src="assets/js/access-control.js?v=20260801-profile-access-v1"></script>
+    <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/ff-data.js?v=20261219"></script>
 <style>
     :root{
       --bg:#07090f;
@@ -1188,22 +1189,17 @@ let HEAD_TO_HEAD_ONLY = false;
 
 /* ========= Fetch ========= */
 async function fetchRecords({ map = el('fMap').value, tourn = el('fTourn').value || '__ALL__' } = {}){
-  let q = client
-    .from('draft_records')
-    .select('id, match_date, game_number, team_left, team_right, team_left_score, team_right_score, map, tournament_name, state');
-
-  if (map !== '__ALL__') q = q.eq('map', map);
-  if (tourn !== '__ALL__') q = q.eq('tournament_name', tourn);
-
-  q = q.order('match_date', { ascending:false }).order('id', { ascending:false });
-
-  const { data, error } = await q;
-  if (error){
+  let records;
+  try{
+    records = await FFData.loadMatches(client);
+  }catch(error){
     console.error(error);
     alert('Failed to load records: ' + error.message);
     return [];
   }
-  return data || [];
+  return records.filter(r =>
+    (map === '__ALL__' || r.map === map) &&
+    (tourn === '__ALL__' || r.tournament_name === tourn));
 }
 
 async function fetchTeamLogos(){
@@ -2543,7 +2539,6 @@ document.addEventListener('click', (e) => {
 /* First load */
 refresh();
 </script>
-  <script src="assets/js/global-search-index.js" defer></script>
-  <script src="assets/js/global-site-search.js" defer></script>
+  <script src="assets/js/global-site-search.js?v=20261219" defer></script>
 </body>
 </html>

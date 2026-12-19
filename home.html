@@ -16,7 +16,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
 
-    <script src="assets/js/access-control.js?v=20260801-profile-access-v1"></script>
+    <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/ff-data.js?v=20261219"></script>
 <style>
     :root{
       --bg:#07090f;
@@ -396,7 +397,7 @@
       border-bottom: 1px solid var(--line);
       background:
         linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,.10)),
-        url('https://i.imgur.com/qXFpizS.jpg') center/cover no-repeat;
+        url('https://i.imgur.com/qXFpizS.webp') center/cover no-repeat;
       overflow:hidden;
     }
     .hero::after{
@@ -1865,6 +1866,15 @@
   </script>
 <style id="sidebarCleanGuardStyle">/* sidebar clean guard */ #sidebar .sb-close,#sbClose{display:none!important}</style>
   <link rel="stylesheet" href="assets/css/readability-theme.css?v=20260629" />
+  <style>
+    /* Small screens: two rows, so search has room and Logout is never cut off. */
+    @media (max-width: 720px){
+      .main .topbar{ flex-wrap: wrap; overflow: visible; }
+      .main .topbar .search{ order: 2; flex: 1 1 100%; }
+      .main .topbar .lang-select{ flex: 1 1 90px; width: auto; min-width: 0; max-width: none; }
+      .main .topbar .userchip{ display: none; }
+    }
+  </style>
 </head>
 
 <body>
@@ -2537,10 +2547,10 @@
     });
 
     const DATA = {
-      character: { url:'https://misai-my.github.io/freefire-esports/character.json', items:[], selected:0 },
-      pet:       { url:'https://misai-my.github.io/freefire-esports/pet.json',       items:[], selected:0 },
-      weapon:    { url:'https://misai-my.github.io/freefire-esports/weapon.json',    items:[], selected:0 },
-      loadout:   { url:'https://misai-my.github.io/freefire-esports/loadout.json',   items:[], selected:0 },
+      character: { url:'character.json', items:[], selected:0 },
+      pet:       { url:'pet.json',       items:[], selected:0 },
+      weapon:    { url:'weapon.json',    items:[], selected:0 },
+      loadout:   { url:'loadout.json',   items:[], selected:0 },
     };
 
     const SELECTION_KEYS = {
@@ -2669,7 +2679,7 @@
     }
 
     function pickImg(item){
-      return item?.image_url || item?.icon || item?.img || 'https://i.imgur.com/qXFpizS.jpg';
+      return item?.image_url || item?.icon || item?.img || 'assets/img/no-image.svg';
     }
 
     function getCategory(type, item){
@@ -2726,7 +2736,7 @@
     }
 
     async function loadJson(url){
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetch(url, { cache: 'no-cache' });
       if (!res.ok) throw new Error('Fetch failed: ' + url);
       return await res.json();
     }
@@ -2740,7 +2750,7 @@
     };
 
     const COUNTERDEX = {
-      url: 'https://misai-my.github.io/freefire-esports/counter.json',
+      url: 'counter.json',
       raw: [],
       loaded: false,
       loading: false,
@@ -3212,7 +3222,7 @@
 
       if (!item){
         RECENT_USAGE_CACHE = [];
-        thumb.src = 'https://i.imgur.com/qXFpizS.jpg';
+        thumb.src = 'assets/img/no-image.svg';
         nameEl.textContent = '—';
         skillEl.textContent = '—';
         descEl.textContent = 'No character selected.';
@@ -3440,28 +3450,7 @@
       renderSkillReference();
 
       try{
-        const batchSize = 1000;
-        let from = 0;
-        let done = false;
-        const rows = [];
-
-        while (!done){
-          const { data, error } = await client
-            .from('draft_records')
-            .select('id, match_date, game_number, map, tournament_name, team_left, team_right, team_left_score, team_right_score, state')
-            .order('match_date', { ascending:false })
-            .range(from, from + batchSize - 1);
-
-          if (error) throw error;
-
-          rows.push(...(data || []));
-
-          if (!data || data.length < batchSize){
-            done = true;
-          } else {
-            from += batchSize;
-          }
-        }
+        const rows = await FFData.loadMatches(client);
 
         SKILLDEX.records = rows;
         SKILLDEX.totalSides = rows.length * 2;
@@ -3487,7 +3476,7 @@
       renderCounterSkills();
 
       try{
-        const res = await fetch(COUNTERDEX.url, { cache: 'no-store' });
+        const res = await fetch(COUNTERDEX.url, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`Counter JSON fetch failed: ${res.status}`);
         const json = await res.json();
         COUNTERDEX.raw = Array.isArray(json) ? json : [];
@@ -3911,12 +3900,12 @@
     const resetBtn = document.getElementById('resetBtn');
 
     const MAPS = [
-      { name: 'Bermuda',  url: 'https://i.imgur.com/V6iUHaA.jpeg' },
-      { name: 'Purgatory',url: 'https://i.imgur.com/ieY0LHk.jpeg' },
-      { name: 'Kalahari', url: 'https://i.imgur.com/4Yz12P9.jpeg' },
-      { name: 'NeXTerra', url: 'https://i.imgur.com/x5he05R.jpeg' },
-      { name: 'Alpine',   url: 'https://i.imgur.com/48O1Jf8.jpeg' },
-      { name: 'Solara',   url: 'https://i.imgur.com/IX1oY9Z.jpeg' },
+      { name: 'Bermuda',  url: 'https://i.imgur.com/V6iUHaA.webp' },
+      { name: 'Purgatory',url: 'https://i.imgur.com/ieY0LHk.webp' },
+      { name: 'Kalahari', url: 'https://i.imgur.com/4Yz12P9.webp' },
+      { name: 'NeXTerra', url: 'https://i.imgur.com/x5he05R.webp' },
+      { name: 'Alpine',   url: 'https://i.imgur.com/48O1Jf8.webp' },
+      { name: 'Solara',   url: 'https://i.imgur.com/IX1oY9Z.webp' },
     ];
 
     const view = {
@@ -4386,8 +4375,7 @@
 
     window.addEventListener('beforeunload', stopHeroCarousel);
   </script>
-  <script src="assets/js/global-search-index.js" defer></script>
-  <script src="assets/js/global-site-search.js" defer></script>
+  <script src="assets/js/global-site-search.js?v=20261219" defer></script>
   <script src="assets/js/shared-sidebar.js?v=20260629-sidebar-clean-v2" defer></script>
   <script src="assets/js/sidebar-cleanup-guard.js?v=20260629-sidebar-clean-v2" defer></script>
 </body>

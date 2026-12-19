@@ -11,7 +11,8 @@
   <title>Clash Squad — Intelligence Hub</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
-    <script src="assets/js/access-control.js?v=20260801-profile-access-v1"></script>
+    <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/ff-data.js?v=20261219"></script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root{--bg:#07090f;--panel:rgba(18,24,36,.82);--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.18);--ink:#f6f8ff;--muted:#aab1c5;--brand:#ffbd59;--brand2:#ff7733;--accent:#4dd3ff;--good:#70e09a;--bad:#ff6b6b;--radius:18px;--shadow:0 24px 70px rgba(0,0,0,.42);--sidebar-w:246px}
@@ -168,7 +169,7 @@ const SUPABASE_ANON = (window.FF_CONFIG && window.FF_CONFIG.SUPABASE_ANON_KEY) |
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 const PLACEHOLDER='https://imgur.com/AdvPwAO.png';
 const TEAM_LOGOS={FLASH:'flash',BURIRAM:'bru',BRU:'bru',FLCN:'flcn',FALCONS:'flcn',EVOS:'evos',DIVINE:'evos',RRQ:'rrq',KAZU:'rrq',FLUXO:'fluxo',SOLID:'solid',WAG:'wag',AG:'ag',LOUD:'loud',MIBR:'mibr',ONIC:'onic',BTR:'btr',GOW:'gow',MEC:'mec',TWIS:'twis',HEV:'hev',PE:'pe',PESPORTS:'pe'};
-let RAW=[],RECORDS=[],SIDES=[],STATS=null,CHARS=[],PETS=[],LOADOUTS=[],WEAPONS=[],initialLoaded=false,isSyncing=false,loadAllBusy=false;
+let RAW_SOURCE=null,RAW=[],RECORDS=[],SIDES=[],STATS=null,CHARS=[],PETS=[],LOADOUTS=[],WEAPONS=[],initialLoaded=false,isSyncing=false,loadAllBusy=false;
 const $=id=>document.getElementById(id);const safe=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));const pct=(n,d)=>d?`${((n/d)*100).toFixed(1)}%`:'—';const num=n=>Number(n||0).toLocaleString();const cleanName=v=>String(v||'').trim();
 function imgTag(src,alt){return `<img src="${safe(src||PLACEHOLDER)}" alt="${safe(alt||'')}" loading="lazy" onerror="this.src='${PLACEHOLDER}'">`}
 function logoFor(team){const raw=cleanName(team),upper=raw.toUpperCase(),parts=upper.split(/[^A-Z0-9]+/).filter(Boolean),cands=[upper,...parts,parts[0],parts.at(-1)].filter(Boolean);for(const c of cands){if(TEAM_LOGOS[c])return `assets/logo/${TEAM_LOGOS[c]}.png`;}return `assets/logo/${(parts[0]||upper||'ff').toLowerCase()}.png`;}
@@ -177,12 +178,15 @@ async function loadCanonicalPlayerSlots(){
  const found=new Map();
  try{
   // Paginate to avoid Supabase/PostgREST's default 1000-row limit.
-  for(let start=0;start<12000;start+=1000){
-   const {data,error}=await client.from('cs_player_appearances_v2')
-     .select('record_id,player_slot,player_id,canonical_name,raw_name').range(start,start+999);
-   if(error)throw error;
-   for(const row of (data||[])) found.set(String(row.record_id)+'|'+String(row.player_slot),row);
-   if(!data||data.length<1000)break;
+  const page=(start,opts)=>client.from('cs_player_appearances_v2')
+   .select('record_id,player_slot,player_id,canonical_name,raw_name',opts).order('record_id').order('player_slot').range(start,start+999);
+  const first=await page(0,{count:'exact'});
+  if(first.error)throw first.error;
+  const starts=[];for(let s=1000;s<(first.count||0);s+=1000)starts.push(s);
+  const rest=await Promise.all(starts.map(s=>page(s)));
+  for(const part of [first,...rest]){
+   if(part.error)throw part.error;
+   for(const row of (part.data||[])) found.set(String(row.record_id)+'|'+String(row.player_slot),row);
   }
   CS_PLAYER_SLOT_LOOKUP=found;
  }catch(error){console.warn('Canonical player registry unavailable; using recorded player names:',error.message||error);CS_PLAYER_SLOT_LOOKUP=new Map()}
@@ -284,7 +288,7 @@ function hubShowDetail(type,name){
 function hubClose(){ $('hubModal').hidden=true;document.body.style.overflow='';}
 $('hubTournament').addEventListener('change',e=>{const main=$('fTourn');main.value=e.target.value;syncFilterOptions('fTourn');renderAll();hubSyncEvidenceTeam();});$('hubMatch').addEventListener('change',e=>{hubMatchId=e.target.value;hubRound=0;hubRender()});$('hubReload').addEventListener('click',()=>{loadAll();hubLoadLive()});$('hubModalClose').addEventListener('click',hubClose);$('hubModal').addEventListener('click',e=>{if(e.target.id==='hubModal')hubClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape')hubClose()});document.addEventListener('click',e=>{const round=e.target.closest('[data-hub-round]');if(round){hubRound=Number(round.dataset.hubRound);hubRender();return;}const tab=e.target.closest('[data-reference-tab]');if(tab){hubOpen(tab.dataset.referenceTab);return;}const browse=e.target.closest('[data-open-reference]');if(browse){hubOpen(browse.dataset.openReference);return;}const detail=e.target.closest('[data-detail-type]');if(detail)hubShowDetail(detail.dataset.detailType,detail.dataset.detailName)});document.addEventListener('input',e=>{if(e.target.id==='hubRefSearch')hubRenderReferences()});
 
-let hubLiveRequest=false,hubRecordsReloadTimer=null;
+let hubLiveRaw='',hubLiveRequest=false,hubRecordsReloadTimer=null;
 async function hubLoadLive(){
  if(hubLiveRequest||document.hidden)return;
  hubLiveRequest=true;
@@ -292,8 +296,10 @@ async function hubLoadLive(){
   const {data,error}=await client.from('draft').select('state,updated_at').eq('id',1).maybeSingle();
   if(error)throw error;
   const next=JSON.stringify(data?.state||null);
-  if(next!==JSON.stringify(hubLiveState)){
+  if(next!==hubLiveRaw){
+   hubLiveRaw=next;
    hubLiveState=parseState(data?.state);
+   if(Array.isArray(hubLiveState.teamNames))hubLiveState={...hubLiveState,teamNames:hubLiveState.teamNames.map(FFData.fixTeam)};
    hubLiveUpdated=data?.updated_at?new Date(data.updated_at).toLocaleTimeString(): 'updated';
    if(hubMatchId==='__LIVE__')hubRender();
   }
@@ -363,10 +369,10 @@ function hubMakeSectionsCollapsible(){
 }
 hubMakeSectionsCollapsible();hubStartLive();
 async function guardAuth(){try{const {data:{session}}=await client.auth.getSession();if(!session){window.location.href='index.html';return false;}$('user-info').textContent=session.user?.email||'Logged in';return true}catch(e){$('user-info').textContent='Offline preview';return true}}
-$('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();window.location.href='index.html'});$('refreshBtn').addEventListener('click',loadAll);$('resetBtn').addEventListener('click',()=>{focusMostRecentMatch();renderAll();hubSyncEvidenceTeam();});
+$('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();window.location.href='index.html'});$('refreshBtn').addEventListener('click',()=>loadAll(true));$('resetBtn').addEventListener('click',()=>{focusMostRecentMatch();renderAll();hubSyncEvidenceTeam();});
 ['qSearch','fTourn','fTeam','fSkill','fMap'].forEach(id=>$(id).addEventListener(id==='qSearch'?'input':'change',debounce(()=>{if(id!=='qSearch')syncFilterOptions(id);renderAll();if(id==='fTeam'||id==='fTourn')hubSyncEvidenceTeam();},id==='qSearch'?180:0)));$('activeSkillSelect').addEventListener('change',()=>{renderAll();});$('mapSelectPanel').addEventListener('change',()=>{const v=$('mapSelectPanel').value;$('fMap').value=v||'__ALL__';syncFilterOptions('fMap');renderAll();});window.addEventListener('resize',debounce(()=>{try{const ctx=buildFilteredStats();const team=selectedOrTopTeam(ctx);if(team)drawTrend(team);}catch(_e){}},120));
 async function loadJson(path){try{const r=await fetch(path);return await r.json()}catch(e){return[]}}
-async function loadAll(){
+async function loadAll(force=false){
  if(loadAllBusy)return; // Prevent concurrent startup and realtime refresh from racing.
  loadAllBusy=true;
  try{
@@ -380,13 +386,11 @@ async function loadAll(){
    loadJson('character.json'),loadJson('pet.json'),
    loadJson('loadout.json'),loadJson('weapon.json')
   ]);
-  const {data,error}=await client.from('draft_records')
-   .select('id, match_date, game_number, team_left, team_right, team_left_score, team_right_score, map, tournament_name, state')
-   .order('match_date',{ascending:false})
-   .order('game_number',{ascending:false})
-   .order('id',{ascending:false}).limit(2000);
-  if(error)throw error;
-  RAW=data||[];
+  const data=await FFData.loadMatches(client,{force});
+  // Nothing new: leave the page exactly as the caster has it.
+  if(initialLoaded&&!force&&data===RAW_SOURCE)return;
+  RAW_SOURCE=data;
+  RAW=[...data].sort((a,b)=>String(b.match_date||'').localeCompare(String(a.match_date||''))||Number(b.game_number||0)-Number(a.game_number||0)||Number(b.id)-Number(a.id));
   RECORDS=RAW.map(normalizeRecord).filter(Boolean);
   await loadCanonicalPlayerSlots();
   SIDES=RECORDS.flatMap(recordToSides);
@@ -404,6 +408,7 @@ async function loadAll(){
   }
   if(!initialLoaded){
    focusMostRecentMatch();
+   applyDeepLink();
    initialLoaded=true;
   }else{
    // Clear stale child values before rebuilding available options.
@@ -450,6 +455,23 @@ function focusMostRecentMatch(){
  hubMatchId='__LIVE__';
  hubRound=0;
 }
+// Opened from site search: ?ffplayer=NAME or ?ffteam=NAME shows their latest tournament.
+function applyDeepLink(){
+ const params=new URL(location.href).searchParams,key=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+ const player=params.get('ffplayer')||'',team=params.get('ffteam')||'';
+ if(!player&&!team)return;
+ let slot=-1;
+ const rec=RECORDS.find(r=>{
+  if(player){slot=(r.state.playerCards||[]).findIndex(n=>key(n)===key(player));return slot>=0;}
+  return [r.team_left,r.team_right].some(n=>key(n)===key(team));
+ });
+ if(!rec)return;
+ const teamName=player?(slot<4?rec.team_left:rec.team_right):(key(rec.team_left)===key(team)?rec.team_left:rec.team_right);
+ $('fTourn').value=rec.tournament;syncFilterOptions('fTourn');
+ $('fTeam').value=teamName;
+ if(player)$('qSearch').value=rec.state.playerCards[slot];
+ syncFilterOptions('fTeam');
+}
 function setDefaultTournament(){const latest=[...STATS.tournaments.values()].sort((a,b)=>String(b.latest).localeCompare(String(a.latest)))[0];if(latest)$('fTourn').value=latest.name}
 function currentFilters(){const selected=id=>$(''+id)?.value||'__ALL__';return{q:$('qSearch').value.trim().toLowerCase(),tourn:selected('fTourn'),team:selected('fTeam'),skill:selected('fSkill'),map:selected('fMap')}}
 function optionFilters(ignore){const f=currentFilters();return RECORDS.filter(r=>{if(ignore!=='fTourn'&&f.tourn!=='__ALL__'&&r.tournament!==f.tourn)return false;if(ignore!=='fMap'&&f.map!=='__ALL__'&&r.map!==f.map)return false;if(ignore!=='fTeam'&&f.team!=='__ALL__'&&r.team_left!==f.team&&r.team_right!==f.team)return false;if(f.q){const hay=JSON.stringify([r.tournament,r.team_left,r.team_right,r.map,r.state]).toLowerCase();if(!hay.includes(f.q))return false}if(ignore!=='fSkill'&&f.skill!=='__ALL__'&&!recordMatchesSkillFilter(r,f.skill,f.team))return false;return true})}
@@ -462,7 +484,7 @@ function recordMatchesSkillFilter(r,value,focusTeam){if(!value||value==='__ALL__
  if(!allowed)return false;
  const selectSlots=arr=>!Array.isArray(arr)?[]:isFocused?arr.slice(right?4:0,right?8:4):arr;
  const s=isFocused?{...base,picks:selectSlots(base.picks),passives:selectSlots(base.passives),pets:selectSlots(base.pets),loadouts:selectSlots(base.loadouts),playerCards:selectSlots(base.playerCards),bans:Array.isArray(base.bans)?base.bans.slice(right?1:0,right?2:1):[]}:base;
- const picks=Array.isArray(s.picks)?s.picks:[],pass=Array.isArray(s.passives)?s.passives:[],pets=Array.isArray(s.pets)?s.pets:[],loads=Array.isArray(s.loadouts)?s.loadouts:[],bans=Array.isArray(s.bans)?s.bans:[],names=Array.isArray(s.playerCards)?s.playerCards:[];const hasName=x=>objName(x).toLowerCase()===term;switch(kind){case'Player':return names.some(n=>cleanName(n).toLowerCase()===term);case'Active':return picks.some(hasName);case'Passive':return pass.some(row=>Array.isArray(row)&&row.some(hasName));case'Pet':return pets.some(hasName);case'Loadout':return loads.some(hasName);case'Ban':return bans.some(hasName);default:return JSON.stringify(s).toLowerCase().includes(term)}}
+ const picks=Array.isArray(s.picks)?s.picks:[],pass=Array.isArray(s.passives)?s.passives:[],pets=Array.isArray(s.pets)?s.pets:[],loads=Array.isArray(s.loadouts)?s.loadouts:[],bans=Array.isArray(s.bans)?s.bans:[],names=Array.isArray(s.playerCards)?s.playerCards:[];const hasName=x=>objName(x).toLowerCase()===term;switch(kind){case'Player':return names.some((n,i)=>cleanName(n).toLowerCase()===term||cleanName(canonicalSlot(r.id,i+1+(right?4:0),n).canonicalName).toLowerCase()===term);case'Active':return picks.some(hasName);case'Passive':return pass.some(row=>Array.isArray(row)&&row.some(hasName));case'Pet':return pets.some(hasName);case'Loadout':return loads.some(hasName);case'Ban':return bans.some(hasName);default:return JSON.stringify(s).toLowerCase().includes(term)}}
 function buildFilteredStats(){
  const recs=filteredRecords(), focus=currentFilters().team;
  // Match records can involve two teams; only the chosen team's side contributes
@@ -703,7 +725,6 @@ function findSkillDescription(name){const all=[...CHARS,...PETS,...LOADOUTS];con
 </script>
 <script src="assets/js/shared-sidebar.js?v=20260629-sidebar-clean-v2" defer></script>
 <script src="assets/js/sidebar-cleanup-guard.js?v=20260629-sidebar-clean-v2" defer></script>
-<script src="assets/js/global-search-index.js" defer></script>
-<script src="assets/js/global-site-search.js" defer></script>
+<script src="assets/js/global-site-search.js?v=20261219" defer></script>
 </body>
 </html>

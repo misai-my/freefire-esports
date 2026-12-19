@@ -88,6 +88,8 @@
   try{
     injectStyles();
     if(enabled && !PUBLIC_PAGES.has(currentPage())){
+      // Remember this page so login can bring the person back to it.
+      try{ sessionStorage.setItem('ff_return_to', location.pathname.split('/').pop() + location.search + location.hash); }catch(_e){}
       document.documentElement.classList.add('ff-access-pending');
     }
   }catch(_earlyAccessError){}

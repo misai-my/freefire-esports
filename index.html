@@ -14,7 +14,7 @@
   <title>Login - Free Fire Caster</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
-    <script src="assets/js/access-control.js?v=20260801-profile-access-v1"></script>
+    <script src="assets/js/access-control.js?v=20261219"></script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&family=Roboto&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
@@ -27,7 +27,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      background-image: url('https://i.imgur.com/A6d9AYt.png');
+      background-image: url('https://i.imgur.com/A6d9AYt.webp');
       background-size: cover;
       background-position: center;
       position: relative;
@@ -115,6 +115,16 @@
       background-color: #ffcf7f;
     }
 
+    #forgotBtn {
+      background: none;
+      border: 0;
+      color: #ffbd59;
+      font-size: 0.9rem;
+      padding: 8px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
     #error {
       color: #ff4d4d;
       font-size: 0.9rem;
@@ -153,7 +163,8 @@
       </span>
     </div>
     
-    <button type="submit" class="input-group">Login</button>
+    <button type="submit" id="submitBtn" class="input-group">Login</button>
+    <button type="button" id="forgotBtn">Forgot password?</button>
 
     <p id="error"></p>
     <p id="success"></p>
@@ -169,38 +180,103 @@
       (window.FF_CONFIG && window.FF_CONFIG.SUPABASE_ANON_KEY) || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vdXRqcmV3bXdzaXhnaGJvdXhpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjcwMjg3NTMsImV4cCI6MjA4MjYwNDc1M30.13WkdGiQH39lZH3iDgVDd_tZrHlI0twhGeiZNdwaMSg'
     );
 
-    document.getElementById("login-form").addEventListener("submit", async (e) => {
+    const form = document.getElementById("login-form");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const submitBtn = document.getElementById("submitBtn");
+    const forgotBtn = document.getElementById("forgotBtn");
+    const errorEl = document.getElementById("error");
+    const successEl = document.getElementById("success");
+    const linkInfo = new URLSearchParams(location.hash.slice(1));
+    let resetting = linkInfo.get("type") === "recovery";
+
+    function say(ok, bad) {
+      successEl.textContent = ok || "";
+      errorEl.textContent = bad || "";
+    }
+
+    // Only ever return to one of this site's own pages.
+    function returnPage() {
+      let wanted = new URLSearchParams(location.search).get("next") || "";
+      try { wanted = wanted || sessionStorage.getItem("ff_return_to") || ""; } catch (_e) {}
+      const page = wanted.split(/[?#]/)[0];
+      const known = window.FF_ACCESS_PAGE_META || {};
+      return Object.hasOwn(known, page) ? wanted : "home.html";
+    }
+
+    function showResetForm() {
+      resetting = true;
+      document.querySelector("#login-form h2").textContent = "Set a new password";
+      emailInput.style.display = "none";
+      emailInput.required = false;
+      forgotBtn.style.display = "none";
+      passwordInput.placeholder = "New password";
+      passwordInput.autocomplete = "new-password";
+      passwordInput.value = "";
+      submitBtn.textContent = "Save password";
+      say("", "");
+    }
+
+    if (resetting) showResetForm();
+    if (linkInfo.get("error_description")) say("", linkInfo.get("error_description"));
+
+    client.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") showResetForm();
+    });
+
+    // Already logged in: go straight to the site.
+    client.auth.getSession().then(({ data }) => {
+      if (data.session && !resetting) location.replace(returnPage());
+    });
+
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value.trim();
-      const errorEl = document.getElementById("error");
-      const successEl = document.getElementById("success");
-
-      console.log("Attempting login with:", email);
-
+      say("", "");
+      submitBtn.disabled = true;
       try {
-        const { data, error } = await client.auth.signInWithPassword({ email, password });
-        console.log("Login result:", data, error);
-
-        if (error) {
-          errorEl.textContent = "Authentication failed: " + error.message;
-          successEl.textContent = "";
-        } else {
-          errorEl.textContent = "";
-          successEl.textContent = "Welcome, " + data.user.email + "! Redirecting...";
-          setTimeout(() => {
-            window.location.href = "home.html";
-          }, 1200);
+        if (resetting) {
+          const { error } = await client.auth.updateUser({ password: passwordInput.value.trim() });
+          if (error) return say("", error.message);
+          say("Password saved. Opening the site...");
+          location.replace("home.html");
+          return;
         }
-      } catch (err) {
-        console.error("Unexpected error:", err);
-        errorEl.textContent = "Something went wrong.";
-        successEl.textContent = "";
+        const { error } = await client.auth.signInWithPassword({
+          email: emailInput.value.trim(),
+          password: passwordInput.value.trim()
+        });
+        if (error) return say("", "Login failed: " + error.message);
+        say("Welcome! Opening the site...");
+        location.replace(returnPage());
+      } catch (_err) {
+        say("", "Something went wrong. Check your internet and try again.");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    forgotBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim();
+      if (!email) {
+        say("", "Type your email above first, then press Forgot password.");
+        emailInput.focus();
+        return;
+      }
+      forgotBtn.disabled = true;
+      try {
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL("index.html", location.href).href.split(/[?#]/)[0]
+        });
+        if (error) say("", error.message);
+        else say("If that email has an account, a reset link is on its way.");
+      } catch (_err) {
+        say("", "Something went wrong. Check your internet and try again.");
+      } finally {
+        forgotBtn.disabled = false;
       }
     });
 
     function togglePassword() {
-    const passwordInput = document.getElementById("password");
     const icon = document.querySelector(".password-wrapper .toggle-password i");
   
     if (passwordInput.type === "password") {
@@ -215,7 +291,5 @@
   }
 
   </script>
-  <script src="assets/js/global-search-index.js" defer></script>
-  <script src="assets/js/global-site-search.js" defer></script>
 </body>
 </html>

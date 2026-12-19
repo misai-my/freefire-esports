@@ -14,7 +14,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
 
-    <script src="assets/js/access-control.js?v=20260801-profile-access-v1"></script>
+    <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/ff-data.js?v=20261219"></script>
 <style>
     :root{
       --bg:#07090f;
@@ -707,7 +708,7 @@ document.getElementById('logoutBtn').onclick = async () => {
 
 /* ========= UI helpers ========= */
 const el = (id) => document.getElementById(id);
-const PLACEHOLDER = 'https://i.imgur.com/AdvPwAO.png';
+const PLACEHOLDER = 'https://i.imgur.com/AdvPwAO.webp';
 
 function fmtPct(num){
   return isFinite(num) ? (num * 100).toFixed(1) + '%' : '—';
@@ -762,8 +763,7 @@ let CURRENT_ROWS = [];
 let ACTIVE_FILTER = '__ALL__';
 let SEARCH_Q = '';
 let FIRST_LOAD_TOURN = true;
-let LAST_FETCH_LIMIT = 0;
-let WAS_TRUNCATED = false;
+
 
 /* ========= Init filters ========= */
 (function initFilters(){
@@ -786,31 +786,18 @@ async function fetchRecords(){
   const team  = el('fTeam').value || '__ALL__';
   const tourn = el('fTourn').value || '__ALL__';
 
-  const LIMIT = (tourn === '__ALL__') ? 500 : 2000;
-  LAST_FETCH_LIMIT = LIMIT;
-  WAS_TRUNCATED = false;
-
-  let q = client
-    .from('draft_records')
-    .select('id, match_date, game_number, team_left, team_right, team_left_score, team_right_score, map, tournament_name, state')
-    .order('match_date', { ascending:false })
-    .order('id', { ascending:false })
-    .limit(LIMIT);
-
-  if (map !== '__ALL__') q = q.eq('map', map);
-  if (team !== '__ALL__') q = q.or(`team_left.eq.${team},team_right.eq.${team}`);
-  if (tourn !== '__ALL__') q = q.eq('tournament_name', tourn);
-
-  const { data, error } = await q;
-  if (error){
+  let records;
+  try{
+    records = await FFData.loadMatches(client);
+  }catch(error){
     console.error('Fetch error', error);
     alert(`Failed to load records: ${error.message}`);
     return [];
   }
-
-  const rows = data || [];
-  if (rows.length >= LIMIT) WAS_TRUNCATED = true;
-  return rows;
+  return records.filter(r =>
+    (map === '__ALL__' || r.map === map) &&
+    (team === '__ALL__' || r.team_left === team || r.team_right === team) &&
+    (tourn === '__ALL__' || r.tournament_name === tourn));
 }
 
 function populateTeamDropdown(records){
@@ -1276,12 +1263,8 @@ function renderMeta(){
   const mapSel = el('fMap').value || '__ALL__';
   const wlSel = el('fWL').value || '__ALL__';
 
-  const note = (WAS_TRUNCATED && tournSel === '__ALL__')
-    ? ` • Showing latest ${LAST_FETCH_LIMIT} matches only`
-    : '';
-
   el('filterMeta').textContent =
-    `Loaded ${RAW_RECORDS.length} matches${note} • Team: ${teamSel === '__ALL__' ? 'All' : teamSel} • Map: ${mapSel === '__ALL__' ? 'All' : mapSel} • Tournament: ${tournSel === '__ALL__' ? 'All' : tournSel} • Outcome: ${wlSel === '__ALL__' ? 'All' : wlSel}` +
+    `Loaded ${RAW_RECORDS.length} matches • Team: ${teamSel === '__ALL__' ? 'All' : teamSel} • Map: ${mapSel === '__ALL__' ? 'All' : mapSel} • Tournament: ${tournSel === '__ALL__' ? 'All' : tournSel} • Outcome: ${wlSel === '__ALL__' ? 'All' : wlSel}` +
     (ACTIVE_FILTER !== '__ALL__' ? ` • Active: ${ACTIVE_FILTER}` : '') +
     (SEARCH_Q ? ` • Search: "${SEARCH_Q}"` : '');
 }
@@ -1334,7 +1317,6 @@ el('clearActiveBtn').addEventListener('click', () => {
 /* ========= First load ========= */
 refresh();
 </script>
-  <script src="assets/js/global-search-index.js" defer></script>
-  <script src="assets/js/global-site-search.js" defer></script>
+  <script src="assets/js/global-site-search.js?v=20261219" defer></script>
 </body>
 </html>
