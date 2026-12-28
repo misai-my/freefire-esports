@@ -1,14 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="icon" href="favicon.ico?v=20260620" sizes="any" />
+  <link rel="icon" type="image/png" sizes="96x96" href="favicon.png?v=20260620" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260620" />
+  <link rel="manifest" href="site.webmanifest?v=20260620" />
+  <meta name="theme-color" content="#ffbd59" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Weapon Gallery</title>
   <!-- Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <!-- Supabase JS v2 (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/app-config.js"></script>
+  <script src="assets/js/access-control.js?v=20261219"></script>
   <!-- Theme pre-load -->
   <script>
     (function(){
@@ -994,6 +1000,9 @@
       .multi-btn{ min-width: 140px; }
     }
   </style>
+<style id="sidebarCleanGuardStyle">/* sidebar clean guard */ #sidebar .sb-close,#sbClose{display:none!important}</style>
+  <link rel="stylesheet" href="assets/css/readability-theme.css?v=20260629" />
+  <link rel="stylesheet" href="assets/css/gallery-pages.css?v=20261229" />
 </head>
 <body>
   <div class="sb-overlay" id="sbOverlay" aria-hidden="true"></div>
@@ -1224,8 +1233,10 @@
         <div class="card-inner">
           <div class="controls">
             <div class="controls-left">
-              <span class="pill"><span class="dot"></span>All Weapons</span>
-              <span class="pill"><span class="dot cs"></span>CS Weapons</span>
+              <div class="seg" id="csSwitch" role="group" aria-label="Which weapons">
+                <button type="button" data-cs="0" aria-pressed="true">All weapons</button>
+                <button type="button" data-cs="1" aria-pressed="false">Clash Squad</button>
+              </div>
               <span class="pill" id="countPill" style="display:none;"></span>
             </div>
             <div class="controls-right">
@@ -1246,17 +1257,12 @@
                 </div>
               </div>
               <div class="field">
-                <label for="filterArmory">Armory</label>
+                <label for="filterArmory">CS store</label>
                 <select id="filterArmory">
                   <option value="">All</option>
                 </select>
               </div>
-              <div class="field">
-                <label for="filterCSOnly">CS</label>
-                <input type="checkbox" id="filterCSOnly" />
-              </div>
-              <button class="btn" id="toggleView" type="button">📃 List View</button>
-              <a class="btn" href="home.html">← Dashboard</a>
+              <button class="btn" id="toggleView" type="button">List view</button>
             </div>
           </div>
           <div class="section-title">Weapons <span class="hint">(tap a weapon for details)</span></div>
@@ -1282,8 +1288,8 @@
         </button>
       </div>
       <div class="modal-body">
-        <div class="badge-row" id="infoBadges"></div>
-        <div class="info-block">
+        <div class="info-hero"><img id="infoImg" alt="" /></div>
+        <div class="info-block" id="infoStatsBlock">
           <b>Stats</b>
           <div class="kv">
             <div>
@@ -1304,14 +1310,23 @@
             </div>
           </div>
         </div>
-        <div class="info-block">
-          <b>Special Attributes</b>
+        <div class="info-block" id="infoAttrsBlock">
+          <b>Special attributes</b>
           <p class="txt" id="infoAttrs">—</p>
+        </div>
+        <div class="info-block" id="infoStoreBlock">
+          <b>Clash Squad store</b>
+          <p class="txt" id="infoStore">—</p>
+        </div>
+        <div class="info-block" id="infoUpdatesBlock">
+          <b>Recent changes</b>
+          <ul class="info-list" id="infoUpdates"></ul>
         </div>
         <div class="info-block">
           <b>Description</b>
           <p class="txt" id="infoDesc">—</p>
         </div>
+        <p class="info-note" id="infoNote"></p>
       </div>
     </div>
   </div>
@@ -1394,7 +1409,6 @@
       sbOverlay.setAttribute('aria-hidden', 'false');
       document.body.classList.add('sb-open');
       setToggleIcon();
-      setTimeout(() => { try{ document.getElementById('searchInput')?.focus(); }catch(_){ } }, 0);
     }
     function closeMobileSidebar(){
       sidebar.classList.remove('open');
@@ -1481,10 +1495,19 @@
         .replace(/\s{2,}/g, ' ')
         .trim();
     }
+    function csPrice(price){
+      const n = toPriceNum(price);
+      if (!Number.isFinite(n)) return '';
+      return n === 0 ? 'Free' : n.toLocaleString('en-US');
+    }
     function csChipLabel(price){
-      const p = tidy(price);
-      if (!currentCsOnly) return 'CS';
-      return p ? `CS ₱${p}` : 'CS';
+      const p = csPrice(price);
+      return p ? `CS ${p}` : 'CS';
+    }
+    // "Pistol / Healing" is filed under Pistol, so the filter stays short.
+    function typeGroup(w){
+      const main = tidy(w?.type).split('/')[0].trim() || 'Other';
+      return main === 'Projectile' ? 'Throwable' : main;
     }
     function isCS(w){
       const v = tidy(w?.clash_squad).toLowerCase();
@@ -1503,60 +1526,7 @@
     /***********************
      * Data + State
      ***********************/
-    const WEAPON_URL = 'https://misai-my.github.io/freefire-esports/weapon.json';
-
-    // Weapon Image Collection: ZIP provides local PNG icons; weapon.json retains verified descriptions/stats.
-    const WEAPON_ZIP_URL = 'assets/weapons.zip';
-    const weaponCollectionObjectUrls = [];
-    function weaponKey(value){ return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
-    function weaponImageLabel(file){
-      return file.split('/').pop().replace(/-img-1\.png$/i, '').split('-').map(s => s.toUpperCase()).join(' ');
-    }
-    async function applyWeaponCollection(weapons){
-      if (!window.JSZip) {
-        console.warn('JSZip did not load; using existing weapon.json images.');
-        return weapons;
-      }
-      try {
-        const res = await fetch(WEAPON_ZIP_URL, {cache:'no-store'});
-        if (!res.ok) throw new Error('Weapon Collection ZIP HTTP '+res.status);
-        const zip = await JSZip.loadAsync(await res.arrayBuffer());
-        const images = new Map();
-        for (const name of Object.keys(zip.files)) {
-          if (!/^weapons\/[^/]+-img-1\.png$/i.test(name)) continue;
-          const key = weaponKey(name.split('/').pop().replace(/-img-1\.png$/i, ''));
-          if (!key || images.has(key)) continue;
-          const bytes = await zip.file(name).async('blob');
-          const url = URL.createObjectURL(new Blob([bytes], {type:'image/png'}));
-          weaponCollectionObjectUrls.push(url);
-          images.set(key, {url, name});
-        }
-        const found = new Set();
-        const merged = weapons.map(w => {
-          const names = [w.name, ...(Array.isArray(w.aliases) ? w.aliases : [])];
-          const image = names.map(weaponKey).map(k => [k,images.get(k)]).find(pair=>pair[1]);
-          if (!image) return w;
-          found.add(image[0]);
-          return {...w, image_url:image[1].url, image_source:'Weapon Image Collection ZIP'};
-        });
-        // Show image-only ZIP weapons, but never invent their unavailable stats.
-        for (const [key,item] of images) {
-          if (found.has(key)) continue;
-          merged.push({
-            name:weaponImageLabel(item.name), image_url:item.url,
-            type:'Unclassified',
-            description:'The image is in the Weapon Image Collection, but this weapon has no matching stats in weapon.json.',
-            image_source:'Weapon Image Collection ZIP',
-            source_notes:['Image-only entry; statistics not verified']
-          });
-        }
-        console.info('Weapon Image Collection:',images.size,'icons,',found.size,'matched weapon entries.');
-        return merged;
-      } catch(e) {
-        console.warn('Weapon Image Collection unavailable; using existing image URLs.',e);
-        return weapons;
-      }
-    }
+    const WEAPON_URL = 'weapon.json';
 
     let allWeapons = [];
     let isListView = false;
@@ -1568,7 +1538,7 @@
     const countPill = document.getElementById('countPill');
     const searchInput = document.getElementById('searchInput');
     const filterArmory = document.getElementById('filterArmory');
-    const filterCSOnly = document.getElementById('filterCSOnly');
+    const csSwitch = document.getElementById('csSwitch');
     const toggleViewBtn = document.getElementById('toggleView');
     const filterTypeBtn = document.getElementById('filterTypeBtn');
     const filterTypeMenu = document.getElementById('filterTypeMenu');
@@ -1612,7 +1582,10 @@
         'Marksman Rifle',
         'Sniper Rifle',
         'Light Machine Gun',
-        'Launcher'
+        'Launcher',
+        'Bow',
+        'Melee',
+        'Throwable'
       ];
       const i = order.indexOf(type);
       return i === -1 ? order.length : i;
@@ -1673,8 +1646,8 @@
         rof ? `ROF ${rof}` : '',
         rng ? `RNG ${rng}` : '',
         mag ? `MAG ${mag}` : '',
-        arm ? `Armory: ${arm}` : '',
-        attrs ? `• ${attrs}` : ''
+        arm ? `Store: ${arm}` : '',
+        attrs
       ].filter(Boolean).join(' • ');
       return mini;
     }
@@ -1728,7 +1701,7 @@
       el.className = 'wep-card' + (cs ? ' is-cs' : '');
       el.tabIndex = 0;
       el.dataset.search = weaponSearchBlob(w);
-      el.dataset.type = type;
+      el.dataset.type = typeGroup(w);
       el.dataset.cs = cs ? '1' : '0';
       el.dataset.armory = armory.map(a => a.toLowerCase()).join('|');
       el._weapon = w;
@@ -1745,7 +1718,7 @@
     }
     function applyViewMode(){
       weaponGrid.classList.toggle('list-view', isListView);
-      toggleViewBtn.textContent = isListView ? '🔳 Grid View' : '📃 List View';
+      toggleViewBtn.textContent = isListView ? 'Grid view' : 'List view';
       [...weaponGrid.querySelectorAll('.wep-card')].forEach(rebuildCardContent);
     }
     function applyFilters(){
@@ -1780,7 +1753,7 @@
       const csOnly = !!currentCsOnly;
       const q = (currentSearch || '').toLowerCase().trim();
       let filtered = (Array.isArray(allWeapons) ? allWeapons.slice() : []).filter(w => {
-        const t = tidy(w?.type);
+        const t = typeGroup(w);
         const cs = isCS(w);
         const arms = splitArmory(w?.armory).map(a => a.toLowerCase());
         const blob = weaponSearchBlob(w);
@@ -1800,8 +1773,8 @@
         });
       } else {
         filtered.sort((a,b) => {
-          const ia = typeSortIndex(tidy(a?.type));
-          const ib = typeSortIndex(tidy(b?.type));
+          const ia = typeSortIndex(typeGroup(a));
+          const ib = typeSortIndex(typeGroup(b));
           return ia - ib || tidy(a?.name).localeCompare(tidy(b?.name));
         });
       }
@@ -1818,7 +1791,7 @@
     function populateTypeOptions(weapons){
       const previous = new Set(currentTypeFilter || []);
       const types = [...new Set((weapons || [])
-        .map(w => tidy(w?.type))
+        .map(typeGroup)
         .filter(Boolean)
       )].sort((a,b) => typeSortIndex(a) - typeSortIndex(b) || a.localeCompare(b));
 
@@ -1865,11 +1838,10 @@
     }
     async function loadWeapons(){
       weaponGrid.innerHTML = '<div class="empty-msg">Loading…</div>';
-      const url = `${WEAPON_URL}?ts=${Date.now()}`;
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetch(WEAPON_URL, { cache: 'no-cache' }); // re-downloads only if the file changed
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      allWeapons = await applyWeaponCollection(Array.isArray(data) ? data : []);
+      allWeapons = Array.isArray(data) ? data : [];
       populateTypeOptions(allWeapons);
       populateArmoryOptions(allWeapons);
       renderWeapons();
@@ -1881,22 +1853,12 @@
     const infoClose = document.getElementById('infoClose');
     const infoName = document.getElementById('infoName');
     const infoSub = document.getElementById('infoSub');
-    const infoBadges = document.getElementById('infoBadges');
+    const infoImg = document.getElementById('infoImg');
     const infoDamage = document.getElementById('infoDamage');
     const infoROF = document.getElementById('infoROF');
     const infoRange = document.getElementById('infoRange');
     const infoMag = document.getElementById('infoMag');
-    const infoAttrs = document.getElementById('infoAttrs');
     const infoDesc = document.getElementById('infoDesc');
-    function badge(label, cls){
-      const el = document.createElement('span');
-      el.className = 'pill';
-      const d = document.createElement('span');
-      d.className = 'dot ' + (cls || '');
-      el.appendChild(d);
-      el.appendChild(document.createTextNode(label));
-      return el;
-    }
     function openInfo(w){
       const name = tidy(w?.name) || '—';
       const type = tidy(w?.type) || '—';
@@ -1906,18 +1868,37 @@
       infoName.textContent = name;
       infoSub.textContent = [
         type ? type.toUpperCase() : null,
-        cs ? (currentCsOnly && price ? `CS ₱${price}` : 'CS') : null,
-        armory.length ? `ARMORY: ${armory.join(', ')}` : null
+        cs ? (csPrice(price) ? (csPrice(price) === 'Free' ? 'Free in CS' : `${csPrice(price)} CS Cash`) : 'CS') : null,
+        null
       ].filter(Boolean).join(' • ');
-      infoBadges.innerHTML = '';
-      infoBadges.appendChild(badge(type || 'TYPE', ''));
-      if (cs) infoBadges.appendChild(badge('CLASH SQUAD', 'cs'));
-      infoDamage.textContent = tidy(w?.damage) || '—';
-      infoROF.textContent = tidy(w?.rate_of_fire) || '—';
-      infoRange.textContent = tidy(w?.range) || '—';
-      infoMag.textContent = tidy(w?.magazine_size) || '—';
-      infoAttrs.textContent = tidy(w?.special_attributes) || '—';
+      infoImg.src = w?.image_url || '';
+      infoImg.alt = name;
+      infoImg.closest('.info-hero').style.display = w?.image_url ? '' : 'none';
+
+      // Only show what the data has.
+      const stats = [[infoDamage, w?.damage], [infoROF, w?.rate_of_fire], [infoRange, w?.range], [infoMag, w?.magazine_size]];
+      stats.forEach(([el, value]) => {
+        el.textContent = tidy(value);
+        el.parentElement.hidden = !tidy(value);
+      });
+      document.getElementById('infoStatsBlock').hidden = !stats.some(([, value]) => tidy(value));
+
+      const fill = (id, text) => {
+        document.getElementById(id).textContent = text;
+        document.getElementById(id + 'Block').hidden = !text;
+      };
+      fill('infoAttrs', tidy(w?.special_attributes));
+      fill('infoStore', armory.filter(a => !/^(clash squad|regular cs) store$/i.test(a)).join(', '));
+
+      const updates = Array.isArray(w?.recent_update) ? w.recent_update.map(tidy).filter(Boolean) : [];
+      const list = document.getElementById('infoUpdates');
+      list.replaceChildren(...updates.map(text => Object.assign(document.createElement('li'), { textContent: text })));
+      document.getElementById('infoUpdatesBlock').hidden = !updates.length;
+
       infoDesc.textContent = tidy(w?.description) || '—';
+      const checked = new Date(tidy(w?.last_verified) + 'T00:00:00');
+      document.getElementById('infoNote').textContent = Number.isNaN(checked.getTime()) ? ''
+        : `Stats last checked ${checked.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}. Later changes may not be included in the numbers.`;
       infoModal.classList.add('show');
       infoModal.setAttribute('aria-hidden','false');
     }
@@ -1974,8 +1955,11 @@
       currentArmoryFilter = e.target.value || '';
       renderWeapons();
     });
-    filterCSOnly?.addEventListener('change', (e) => {
-      currentCsOnly = !!e.target.checked;
+    csSwitch.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      currentCsOnly = btn.dataset.cs === '1';
+      csSwitch.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       renderWeapons();
     });
     toggleViewBtn?.addEventListener('click', () => {
@@ -2005,5 +1989,8 @@
       }
     });
   </script>
+  <script src="assets/js/global-site-search.js?v=20261219" defer></script>
+  <script src="assets/js/shared-sidebar.js?v=20260629-sidebar-clean-v2" defer></script>
+  <script src="assets/js/sidebar-cleanup-guard.js?v=20260629-sidebar-clean-v2" defer></script>
 </body>
 </html>

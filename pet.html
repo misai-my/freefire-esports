@@ -11,6 +11,10 @@
 <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pet Gallery</title>
+  <script>
+    // Set the theme before the page draws, so it does not flash.
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('ff_theme_v1') === 'light' ? 'light' : 'dark');
+  </script>
 
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -922,6 +926,7 @@
   </style>
 <style id="sidebarCleanGuardStyle">/* sidebar clean guard */ #sidebar .sb-close,#sbClose{display:none!important}</style>
   <link rel="stylesheet" href="assets/css/readability-theme.css?v=20260629" />
+  <link rel="stylesheet" href="assets/css/gallery-pages.css?v=20261229" />
 </head>
 
 <body>
@@ -1145,38 +1150,24 @@
         <div class="card-inner">
           <div class="controls">
             <div class="controls-left">
-              <span class="pill"><span class="dot info"></span>INFO</span>
-              <span class="pill"><span class="dot attack"></span>ATTACK</span>
-              <span class="pill"><span class="dot survival"></span>SURVIVAL</span>
-              <span class="pill"><span class="dot inventory"></span>INVENTORY</span>
-              <span class="pill"><span class="dot movement"></span>MOVEMENT</span>
-              <span class="pill"><span class="dot other"></span>OTHER</span>
+              <button class="role-filter" type="button" data-role="" aria-pressed="true">All</button>
+              <button class="role-filter" type="button" data-role="INFO" aria-pressed="false"><span class="dot info"></span>Info</button>
+              <button class="role-filter" type="button" data-role="ATTACK" aria-pressed="false"><span class="dot attack"></span>Attack</button>
+              <button class="role-filter" type="button" data-role="SURVIVAL" aria-pressed="false"><span class="dot survival"></span>Survival</button>
+              <button class="role-filter" type="button" data-role="INVENTORY" aria-pressed="false"><span class="dot inventory"></span>Inventory</button>
+              <button class="role-filter" type="button" data-role="MOVEMENT" aria-pressed="false"><span class="dot movement"></span>Movement</button>
               <span class="pill" id="countPill" style="display:none;"></span>
             </div>
 
             <div class="controls-right">
-              <button class="btn" id="langToggle" type="button" title="Toggle description language" aria-pressed="false">
-                Desc: EN
-              </button>
-
-              <div class="field">
-                <label for="filterRole">Role</label>
-                <select id="filterRole">
-                  <option value="">All</option>
-                  <option value="INFO">INFO</option>
-                  <option value="ATTACK">ATTACK</option>
-                  <option value="SURVIVAL">SURVIVAL</option>
-                  <option value="INVENTORY">INVENTORY</option>
-                  <option value="MOVEMENT">MOVEMENT</option>
-                  <option value="OTHER">OTHER</option>
-                </select>
+              <div class="seg" id="langSwitch" role="group" aria-label="Description language">
+                <button type="button" data-lang="en">English</button>
+                <button type="button" data-lang="ms">Malay</button>
               </div>
-
-              <a class="btn" href="home.html">← Dashboard</a>
             </div>
           </div>
 
-          <div class="section-title">All Pets <span class="hint" id="hintText">(tap a pet for details)</span></div>
+          <div class="section-title">Pets <span class="hint" id="hintText">(tap a pet for details)</span></div>
           <div class="grid" id="petGrid">
             <div class="empty-msg">Loading…</div>
           </div>
@@ -1202,17 +1193,13 @@
       </div>
 
       <div class="modal-body">
-        <div class="badge-row" id="infoBadges"></div>
+        <div class="info-hero"><img id="infoImg" alt="" /></div>
 
         <div class="info-block">
           <b id="infoSkillTitle">Skill: —</b>
           <p class="txt" id="infoSkillDesc">—</p>
         </div>
 
-        <div class="info-block">
-          <b>Role</b>
-          <p class="txt" id="infoRole">—</p>
-        </div>
       </div>
     </div>
   </div>
@@ -1322,7 +1309,7 @@
     })();
 
     const KEY_LANG = 'ff_pet_desc_lang_v2';
-    const langToggle = document.getElementById('langToggle');
+    const langSwitch = document.getElementById('langSwitch');
     let useMS = (localStorage.getItem(KEY_LANG) === 'ms');
     let lastOpenedPet = null;
 
@@ -1344,18 +1331,16 @@
     }
 
     function syncLangUI(){
-      if (!langToggle) return;
-      langToggle.textContent = useMS ? 'Desc: MS' : 'Desc: EN';
-      langToggle.setAttribute('aria-pressed', useMS ? 'true' : 'false');
+      langSwitch.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.lang === 'ms') === useMS)));
     }
 
-    langToggle?.addEventListener('click', () => {
-      useMS = !useMS;
-      localStorage.setItem(KEY_LANG, useMS ? 'ms' : 'en');
+    langSwitch.addEventListener('click', (e) => {
+      const picked = e.target.closest('button')?.dataset.lang;
+      if (!picked) return;
+      useMS = picked === 'ms';
+      localStorage.setItem(KEY_LANG, picked);
       syncLangUI();
-      if (infoModal.classList.contains('show') && lastOpenedPet){
-        openInfo(lastOpenedPet, true);
-      }
+      if (infoModal.classList.contains('show') && lastOpenedPet) openInfo(lastOpenedPet, true);
     });
 
     const KEY_THEME = 'ff_theme_v1';
@@ -1391,6 +1376,7 @@
     function applyTheme(mode){
       const isLight = (mode === 'light');
       document.body.classList.toggle('theme-light', isLight);
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
 
       if (themeIcon) themeIcon.innerHTML = isLight ? ICON_MOON : ICON_SUN;
 
@@ -1444,13 +1430,13 @@
       }[k] || 'var(--role-other)';
     }
 
-    const PET_URL = 'https://misai-my.github.io/freefire-esports/pet.json';
+    const PET_URL = 'pet.json';
     let allPets = [];
     let currentSearch = '';
     let currentRoleFilter = '';
 
     const petGrid = document.getElementById('petGrid');
-    const filterRole = document.getElementById('filterRole');
+    const roleFilters = document.querySelectorAll('.role-filter');
     const countPill = document.getElementById('countPill');
     const topSearch = document.getElementById('searchInput');
 
@@ -1604,11 +1590,7 @@
     async function loadPets(){
       petGrid.innerHTML = '<div class="empty-msg">Loading…</div>';
 
-      const url = `${PET_URL}?v=${Date.now()}`;
-      const res = await fetch(url, {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache' }
-      });
+      const res = await fetch(PET_URL, { cache: 'no-cache' }); // re-downloads only if the file changed
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const data = await res.json();
@@ -1620,21 +1602,9 @@
     const infoClose = document.getElementById('infoClose');
     const infoName = document.getElementById('infoName');
     const infoSub = document.getElementById('infoSub');
-    const infoBadges = document.getElementById('infoBadges');
+    const infoImg = document.getElementById('infoImg');
     const infoSkillTitle = document.getElementById('infoSkillTitle');
     const infoSkillDesc = document.getElementById('infoSkillDesc');
-    const infoRole = document.getElementById('infoRole');
-
-    function badgeDot(color, label){
-      const el = document.createElement('span');
-      el.className = 'pill';
-      const d = document.createElement('span');
-      d.className = 'dot other';
-      d.style.background = color;
-      el.appendChild(d);
-      el.appendChild(document.createTextNode(label));
-      return el;
-    }
 
     function openInfo(p, keepOpen=false){
       lastOpenedPet = p;
@@ -1645,14 +1615,13 @@
       const desc = getDisplayDesc(p);
 
       infoName.textContent = name;
-      infoSub.textContent = [role, 'PET'].filter(Boolean).join(' • ');
+      infoSub.textContent = role;
 
-      infoBadges.innerHTML = '';
-      infoBadges.appendChild(badgeDot(roleColorVar(role), role));
+      infoImg.src = p?.image_url || '';
+      infoImg.alt = name;
 
-      infoSkillTitle.textContent = 'Skill: ' + (skill || '—') + (useMS ? ' • MS' : ' • EN');
+      infoSkillTitle.textContent = 'Skill: ' + skill;
       infoSkillDesc.textContent = desc || '—';
-      infoRole.textContent = role || '—';
 
       if (!keepOpen){
         infoModal.classList.add('show');
@@ -1674,10 +1643,11 @@
       applyFilters();
     });
 
-    filterRole?.addEventListener('change', (e) => {
-      currentRoleFilter = e.target.value || '';
+    roleFilters.forEach(btn => btn.addEventListener('click', () => {
+      currentRoleFilter = btn.dataset.role;
+      roleFilters.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       applyFilters();
-    });
+    }));
 
     document.getElementById('logoutBtn')?.addEventListener('click', (e) => {
       e.preventDefault();
