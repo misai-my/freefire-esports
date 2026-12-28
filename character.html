@@ -752,6 +752,11 @@
     html .balance-badge.balance-badge.balance-badge,
     html .balance-tag.balance-tag.balance-tag{ color:#000 !important; border-color:rgba(0,0,0,.28) !important; text-shadow:none; }
     .balance-badge{ font-size:.68rem; letter-spacing:0; padding:4px 7px; left:5px; bottom:6px; max-width:calc(100% - 10px); }
+    .balance-badge.new{ background:linear-gradient(135deg,#ffe08a,#ffbd59); }
+    .char-card.has-balance-new{ border-color:rgba(255,189,89,.42); }
+    .dot.new{ background:#ffbd59; }
+    .balance-note.new{ border-color:rgba(255,189,89,.30); background:rgba(255,189,89,.08); }
+    html .balance-tag.balance-tag.new{ background:#ffbd59 !important; }
     .balance-badge.reworked{ background:linear-gradient(135deg,#a5ecff,#4dd3ff); }
     .char-card.has-balance-reworked{ border-color:rgba(77,211,255,.34); }
     .dot.reworked{ background:#4dd3ff; }
@@ -2032,7 +2037,7 @@
       COUNTER_URL: 'counter.json',
       PET_URL: 'pet.json',
       LOADOUT_URL: 'loadout.json',
-      CACHE_KEY: 'ff_chars_cache_v3_balance',
+      CACHE_KEY: 'ff_chars_cache_v4_balance',
       COUNTER_CACHE_KEY: 'ff_char_counter_cache_v1',
       PET_CACHE_KEY: 'ff_pet_cache_v1',
       LOADOUT_CACHE_KEY: 'ff_loadout_cache_v1',
@@ -2307,12 +2312,20 @@
       const update = c?.balance_update;
       if (!update || !update.change_type) return null;
       const type = tidy(update.change_type).toLowerCase();
-      if (!['buffed','nerfed','reworked'].includes(type)) return null;
+      if (!['buffed','nerfed','reworked','new'].includes(type)) return null;
       return {
         ...update,
         change_type: type,
-        label: tidy(update.label) || ({ buffed:'BUFF', nerfed:'NERF', reworked:'REWORK' })[type]
+        label: tidy(update.label) || ({ buffed:'BUFF', nerfed:'NERF', reworked:'REWORK', new:'NEW' })[type]
       };
+    }
+
+    // Card labels show the newest patch only. It is read from character.json,
+    // so adding OB57 changes there moves the labels to OB57 by itself.
+    const patchNumber = p => Number(/OB\s*(\d+)/i.exec(tidy(p))?.[1] || 0);
+    function isLatestPatch(update){
+      const newest = Math.max(0, ...(Array.isArray(allCharacters) ? allCharacters : []).map(c => patchNumber(c?.balance_update?.patch)));
+      return !!update && patchNumber(update.patch) === newest;
     }
 
     function getSkillBoostUpdate(c){
@@ -2334,6 +2347,7 @@
       if (t === 'buffed') return 'buffed';
       if (t === 'nerfed') return 'nerfed';
       if (t === 'reworked') return 'reworked';
+      if (t === 'new') return 'new';
       return 'skill-boost';
     }
 
@@ -3024,9 +3038,9 @@
       const card = document.createElement('div');
       const balanceUpdate = getBalanceUpdate(c);
       const boostUpdate = getSkillBoostUpdate(c);
-      const balanceBadgeUpdate = balanceUpdate || boostUpdate;
+      const balanceBadgeUpdate = [balanceUpdate, boostUpdate].find(isLatestPatch);
       card.className = 'char-card ' + (passive ? 'passive-skill' : 'active-skill') + (meta ? ' is-meta' : '')
-        + (balanceUpdate ? (' has-balance-' + balanceClass(balanceUpdate.change_type)) : '');
+        + (isLatestPatch(balanceUpdate) ? (' has-balance-' + balanceClass(balanceUpdate.change_type)) : '');
       card.setAttribute('tabindex','0');
       card.dataset.search = makeSearchBlob(c);
 
@@ -3355,7 +3369,7 @@
 
       infoBalanceBlock.style.display = '';
       infoBalanceTitle.textContent = balance
-        ? `${tidy(balance.patch) || 'OB54'} Balance Update — ${balanceLabel(balance)}`
+        ? (balance.change_type === 'new' ? `${tidy(balance.patch)} — New Character` : `${tidy(balance.patch) || 'OB54'} Balance Update — ${balanceLabel(balance)}`)
         : `${tidy(boost?.patch) || 'OB54'} Skill Boost Update`;
 
       function addBalanceNote(update, title){
@@ -3402,7 +3416,7 @@
         infoBalanceList.appendChild(box);
       }
 
-      if (balance) addBalanceNote(balance, 'Compared with the previous character.json');
+      if (balance) addBalanceNote(balance, balance.change_type === 'new' ? `Added in ${tidy(balance.patch)}` : 'Compared with the previous character.json');
       if (boost) addBalanceNote(boost, 'OB54 Skill Boost note');
     }
 
@@ -3530,8 +3544,8 @@
       if (metaFlag) infoBadges.appendChild(badgeDot('meta', 'Meta'));
       const balanceUpdate = getBalanceUpdate(c);
       const boostUpdate = getSkillBoostUpdate(c);
-      if (balanceUpdate) infoBadges.appendChild(balancePill(balanceUpdate));
-      if (boostUpdate) infoBadges.appendChild(balancePill(boostUpdate));
+      if (isLatestPatch(balanceUpdate)) infoBadges.appendChild(balancePill(balanceUpdate));
+      if (isLatestPatch(boostUpdate)) infoBadges.appendChild(balancePill(boostUpdate));
 
       infoSkillTitle.textContent = 'Skill: ' + (skill || '—') + (useMS ? ' • (MS)' : '');
       infoSkillDesc.textContent = (st ? (st + ' — ') : '') + (desc || '—');
