@@ -15,6 +15,7 @@
   <script src="assets/js/app-config.js"></script>
     <script src="assets/js/access-control.js?v=20261219"></script>
     <script src="assets/js/draft-save.js?v=20261219"></script>
+    <script src="assets/js/own-images.js?v=20261228"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root{
@@ -238,7 +239,7 @@ function blankDraftState(){
 }
 function mergeState(state){
   const base = blankDraftState();
-  const next = { ...base, ...(state || {}) };
+  const next = { ...base, ...(FFImages.fix(state) || {}) };
   next.bans = Array.isArray(next.bans) ? [next.bans[0] || null, next.bans[1] || null] : base.bans;
   next.picks = normalizeArray(next.picks, 8, null);
   next.passives = normalizeArray(next.passives, 8, null).map(row => normalizeArray(row, 3, null));
@@ -623,7 +624,7 @@ async function loadAllDraftRecords(){
       .order('match_date', { ascending:false })
       .order('id', { ascending:false });
     if(error) throw error;
-    ALL_DRAFT_RECORDS = data || [];
+    ALL_DRAFT_RECORDS = FFImages.fixRecords(data);
     rebuildHistoryFilters();
     renderDraftHistory();
   }catch(err){
@@ -754,6 +755,7 @@ async function initDraftPage(){
       fetchJSON(LOCAL_JSON.pets, REMOTE_JSON.pets),
       fetchJSON(LOCAL_JSON.loadouts, REMOTE_JSON.loadouts)
     ]);
+    FFImages.use({ skills:characters, pets, loadouts });
   }catch(err){
     console.error('Reference JSON failed to load', err);
     setStatus('Reference JSON failed to load.', 'err');

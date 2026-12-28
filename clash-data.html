@@ -13,6 +13,7 @@
   <script src="assets/js/app-config.js"></script>
     <script src="assets/js/access-control.js?v=20261219"></script>
     <script src="assets/js/ff-data.js?v=20261219"></script>
+    <script src="assets/js/own-images.js?v=20261228"></script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root{--bg:#07090f;--panel:rgba(18,24,36,.82);--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.18);--ink:#f6f8ff;--muted:#aab1c5;--brand:#ffbd59;--brand2:#ff7733;--accent:#4dd3ff;--good:#70e09a;--bad:#ff6b6b;--radius:18px;--shadow:0 24px 70px rgba(0,0,0,.42);--sidebar-w:246px}
@@ -298,7 +299,8 @@ async function hubLoadLive(){
   const next=JSON.stringify(data?.state||null);
   if(next!==hubLiveRaw){
    hubLiveRaw=next;
-   hubLiveState=parseState(data?.state);
+   await FFImages.ready();
+   hubLiveState=FFImages.fix(parseState(data?.state));
    if(Array.isArray(hubLiveState.teamNames))hubLiveState={...hubLiveState,teamNames:hubLiveState.teamNames.map(FFData.fixTeam)};
    hubLiveUpdated=data?.updated_at?new Date(data.updated_at).toLocaleTimeString(): 'updated';
    if(hubMatchId==='__LIVE__')hubRender();

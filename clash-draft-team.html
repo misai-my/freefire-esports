@@ -16,6 +16,7 @@
 
     <script src="assets/js/access-control.js?v=20261219"></script>
     <script src="assets/js/draft-save.js?v=20261219"></script>
+    <script src="assets/js/own-images.js?v=20261228"></script>
 <script>
     const client = supabase.createClient(
       (window.FF_CONFIG && window.FF_CONFIG.SUPABASE_URL) || 'https://ooutjrewmwsixghbouxi.supabase.co',
@@ -2598,6 +2599,7 @@ async function initDraftPage() {
   characters = await fetchDraftJson('character.json', 'https://misai-my.github.io/freefire-esports/character.json');
   pets = await fetchDraftJson('pet.json', 'https://misai-my.github.io/freefire-esports/pet.json');
   loadouts = await fetchDraftJson('loadout.json', 'https://misai-my.github.io/freefire-esports/loadout.json');
+  FFImages.use({ skills:characters, pets, loadouts });
   await loadMatchApiReferenceForJsonImport();
   initJsonDraftImporter();
 
@@ -2630,7 +2632,7 @@ async function initDraftPage() {
     .channel('public:draft')
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'draft' }, payload => {
       if (payload.new.id === 1 && payload.new.state) {
-        draftState = { ...draftState, ...payload.new.state };
+        draftState = { ...draftState, ...FFImages.fix(payload.new.state) };
         applyStateToControls();
         drawDraft();
         console.log('🔄 Draft state synced from realtime');
@@ -3284,7 +3286,7 @@ async function loadDraftState() {
     teamRightScore: 0,
     map: 'Bermuda',
     tournamentName: '',
-    ...data.state
+    ...FFImages.fix(data.state)
   };
 
   applyStateToControls();
@@ -3331,7 +3333,7 @@ async function loadDraftRecord() {
       matchDate: '',
       gameNumber: 1,
       tournamentName: '',
-      ...data.state
+      ...FFImages.fix(data.state)
     };
 
     draftState.teamLeftScore = data.team_left_score ?? draftState.teamLeftScore;
@@ -3413,7 +3415,7 @@ async function loadAllDraftRecords() {
     return;
   }
 
-  ALL_DRAFT_RECORDS = data || [];
+  ALL_DRAFT_RECORDS = FFImages.fixRecords(data);
 
   const filterSelect = document.getElementById('teamFilter');
   const tournamentFilter = document.getElementById('tournamentFilter');
@@ -3542,7 +3544,7 @@ async function loadSpecificDraft(id) {
     matchDate: '',
     gameNumber: 1,
     tournamentName: '',
-    ...data.state
+    ...FFImages.fix(data.state)
   };
 
   draftState.teamLeftScore = data.team_left_score ?? draftState.teamLeftScore;
