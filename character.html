@@ -767,6 +767,13 @@
       width:auto; height:auto; top:3px; left:3px; padding:3px 5px; border-radius:999px; border:1px solid rgba(0,0,0,.28);
       background:#ffbd59; color:#000 !important; font-size:.54rem; line-height:1; font-weight:1000; box-shadow:0 4px 12px rgba(0,0,0,.3);
     }
+    .rework-table{ width:100%; border-collapse:collapse; table-layout:fixed; margin-top:8px; font-size:.92rem; line-height:1.35; }
+    .rework-table th, .rework-table td{ padding:8px; text-align:left; vertical-align:top; border-top:1px solid rgba(140,150,175,.28); overflow-wrap:break-word; }
+    .rework-table thead th{ border-top:0; font-size:.8rem; }
+    .rework-table th:first-child, .rework-table td:first-child{ width:27%; padding-left:0; }
+    .rework-table td:nth-child(2){ opacity:.75; }
+    @media (max-width:560px){ .rework-table{ font-size:.84rem; } .rework-table th, .rework-table td{ padding:7px 5px; } }
+    .rework-table .changed td:nth-child(3){ font-weight:900; }
     .usage-row{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; margin:8px 0; font-size:.96rem; }
     .usage-row strong{ font-weight:900; }
     .usage-bar{ grid-column:1 / -1; height:8px; border-radius:99px; background:rgba(140,150,175,.28); overflow:hidden; }
@@ -2062,7 +2069,7 @@
       COUNTER_URL: 'counter.json',
       PET_URL: 'pet.json',
       LOADOUT_URL: 'loadout.json',
-      CACHE_KEY: 'ff_chars_cache_v6_usage',
+      CACHE_KEY: 'ff_chars_cache_v7_rework',
       COUNTER_CACHE_KEY: 'ff_char_counter_cache_v1',
       PET_CACHE_KEY: 'ff_pet_cache_v1',
       LOADOUT_CACHE_KEY: 'ff_loadout_cache_v1',
@@ -3395,6 +3402,31 @@
 
 
 
+    // Reworks: old skill and new skill side by side. Rows that changed are highlighted.
+    function compareTable(changes){
+      const table = document.createElement('table');
+      table.className = 'rework-table';
+      const row = (cells, tag, changed) => {
+        const tr = document.createElement('tr');
+        if (changed) tr.className = 'changed';
+        cells.forEach(text => {
+          const cell = document.createElement(tag);
+          cell.textContent = text;
+          tr.appendChild(cell);
+        });
+        return tr;
+      };
+      const head = document.createElement('thead');
+      head.appendChild(row(['', 'Before', 'After'], 'th'));
+      const body = document.createElement('tbody');
+      changes.forEach(x => {
+        const before = tidy(x?.before) || '—', after = tidy(x?.after) || tidy(x?.note) || '—';
+        body.appendChild(row([tidy(x?.field), before, after], 'td', before !== after && !after.startsWith('Not mentioned')));
+      });
+      table.append(head, body);
+      return table;
+    }
+
     function renderUsageSection(character){
       const block = document.getElementById('infoUsageBlock');
       const list = document.getElementById('infoUsageList');
@@ -3482,7 +3514,15 @@ if (field){
           }
           list.appendChild(li);
         });
-        if (changes.length) box.appendChild(list);
+        if (balanceClass(update.change_type) === 'reworked' && changes.some(x => x?.before && x?.after)){
+          box.appendChild(compareTable(changes));
+        } else if (changes.length) box.appendChild(list);
+        if (tidy(update.source_note)){
+          const src = document.createElement('p');
+          src.className = 'usage-note';
+          src.textContent = tidy(update.source_note);
+          box.appendChild(src);
+        }
 
         const csNote = tidy(update.cs_note);
         if (csNote){

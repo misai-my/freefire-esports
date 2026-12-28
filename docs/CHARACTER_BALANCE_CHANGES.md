@@ -6,20 +6,20 @@ Newest first. Taken from character.json.
 
 | Character | Type | Changes |
 |---|---|---|
-| A124 | REWORK | Range: 8m wave → 30m field that passes through cover (Old value from earlier site data.)<br>Skill lock: 20s → 10s (Old value from earlier site data.)<br>Cooldown: 75s → 60s (Old value from earlier site data.)<br>New effects: Briefly reveals enemies hit and interrupts their interactions. Damage stays at 25. |
+| A124 | REWORK | Shape: 8m wave → 30m field aimed forward, passes through cover<br>Damage: 25 → 25<br>Skill lock: 20s → 10s<br>Reveal: None listed → Briefly reveals enemies hit<br>Cooldown: 75s → 60s |
 | Frey | NEW | New passive: each hit landed cuts bullet and throwable damage taken by 1%, up to 12%. Stacks clear after 10s without a hit. |
 | Kenta | BUFF | 20% damage reduction: 5s, only after teleporting → 8s, starts right away<br>Tempest speed: 8.6 m/s → 9.8 m/s<br>Tempest hit radius: 0.6m → 0.25m (Less likely to get stuck on obstacles.) |
 | Nero | BUFF | Plushie HP: 1 HP → 80 HP |
 | Orion | NERF | Slower while transformed: 5% → 15% (Old value from earlier site data.) |
 | Ray | BUFF | Knocks enemies at: 30 HP → 35 HP<br>Mark lasts: 10s → 15s |
-| Steffie | REWORK | Charges: 1 → 2, so two separate 15s zones (Old value from earlier site data.)<br>On use: Gives 40 temporary SP.<br>Inside the zone: Restores 10% armor durability per second, plus 10 SP/s up to 20. Overlaps don’t stack. |
+| Steffie | REWORK | Charges: 1 → 2<br>Zone: One 4m zone, 15s → Two separate zones, 15s each. Overlaps don’t stack<br>Blocks throwables: Yes → Yes<br>On use: None listed → 40 temporary SP<br>Armor durability: 10% per second → 10% per second<br>SP inside the zone: None listed → 10 SP/s, up to 20<br>Bullet damage: 20% less → Not mentioned in Garena’s notes<br>Cooldown: 60s → Not mentioned in Garena’s notes |
 | Wukong | BUFF | Slower while a bush: 10% → 5% |
 
 ## OB55
 
 | Character | Type | Changes |
 |---|---|---|
-| Kenta | REWORK | Skill: Frontal shield → Traveling tempest that passes through Gloo Walls for 8s and deals 25 damage<br>Second tap: Teleports to the tempest and gives 20% damage reduction for 5s.<br>Cooldown: 45s. |
+| Kenta | REWORK | Skill: 5m shield in front of him → Moving tempest that passes through Gloo Walls<br>Damage reduction: 60% from the front, 20% while firing → 20%, after teleporting<br>Shield lasts: 5s → 5s<br>Tempest lasts: No tempest → 8s<br>Damage dealt: None → 25 on contact<br>Teleport: No → Tap again to teleport to the tempest<br>Cooldown: 70s → 45s |
 | Luna | NERF | Fire rate bonus: 8% → 5%<br>Movement speed after a hit: Unchanged. |
 | Morse | NERF | Aim assist works on him within: 4m → 12m<br>Longest stealth: 15s → 13s |
 | Nero | FIX | Plushie: No longer gets stuck in the ground. |
