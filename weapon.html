@@ -1308,6 +1308,22 @@
               <div class="k">Magazine</div>
               <div class="v" id="infoMag">—</div>
             </div>
+            <div>
+              <div class="k">Reload Speed</div>
+              <div class="v" id="infoReload">—</div>
+            </div>
+            <div>
+              <div class="k">Accuracy</div>
+              <div class="v" id="infoAccuracy">—</div>
+            </div>
+            <div>
+              <div class="k">Movement Speed</div>
+              <div class="v" id="infoMove">—</div>
+            </div>
+            <div>
+              <div class="k">Armor Penetration</div>
+              <div class="v" id="infoPen">—</div>
+            </div>
           </div>
         </div>
         <div class="info-block" id="infoAttrsBlock">
@@ -1876,7 +1892,8 @@
       infoImg.closest('.info-hero').style.display = w?.image_url ? '' : 'none';
 
       // Only show what the data has.
-      const stats = [[infoDamage, w?.damage], [infoROF, w?.rate_of_fire], [infoRange, w?.range], [infoMag, w?.magazine_size]];
+      const stats = [[infoDamage, w?.damage], [infoROF, w?.rate_of_fire], [infoRange, w?.range], [infoMag, w?.magazine_size],
+        [infoReload, w?.reload_speed], [infoAccuracy, w?.accuracy], [infoMove, w?.movement_speed], [infoPen, w?.armor_penetration]];
       stats.forEach(([el, value]) => {
         el.textContent = tidy(value);
         el.parentElement.hidden = !tidy(value);
@@ -1897,8 +1914,12 @@
 
       infoDesc.textContent = tidy(w?.description) || '—';
       const checked = new Date(tidy(w?.last_verified) + 'T00:00:00');
-      document.getElementById('infoNote').textContent = Number.isNaN(checked.getTime()) ? ''
-        : `Stats last checked ${checked.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}. Later changes may not be included in the numbers.`;
+      const month = Number.isNaN(checked.getTime()) ? '' : checked.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('infoNote').textContent = {
+        garena_weapon_catalog: `Stats are from Garena's weapon catalog, checked ${month}. Percentage changes above may not be in those numbers yet.`,
+        garena_catalog_magazine_only: `Garena has only listed the magazine size so far (checked ${month}).`,
+        unconfirmed: 'These stats are not confirmed. Garena’s catalog entry for this weapon looks wrong.'
+      }[w?.data_confidence] || '';
       infoModal.classList.add('show');
       infoModal.setAttribute('aria-hidden','false');
     }
