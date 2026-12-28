@@ -1,3 +1,14 @@
+# Character Counters - OB56 (BR and CS)
+
+Updated: 2026-12-28. This replaces the OB54 review below, which is kept for history.
+
+- `counter.json` covers all 65 characters. `counters` and `cs_gameplan` are Clash Squad; `br_counters` and `br_gameplan` are Battle Royale.
+- Based on the OB56 skill text in `character.json`. Strong = the skill text directly answers the other skill. Situational = depends on timing or position.
+- These are not measured win rates, and the interactions have not been tested in game.
+- Translations (Malay, Indonesian, Thai, Hindi) are in `assets/js/counter-i18n.js`. A changed English sentence needs its translation changed too.
+
+---
+
 # Clash Squad Counter Analysis — OB54 Review
 
 Updated: 2026-06-29

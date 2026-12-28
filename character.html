@@ -12,12 +12,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Character Skills</title>
 
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/app-config.js"></script>
 
     <script src="assets/js/access-control.js?v=20261219"></script>
-    <script src="assets/js/character-i18n.js?v=20261228"></script>
 <style>
     :root{
       --bg:#07090f;
@@ -1691,6 +1692,43 @@
     html[data-theme="light"] .char-sub .chip{
       color: var(--ink) !important;
     }
+
+    /* Counters */
+    .info-cols, .info-col{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+    .counter-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .info-block .counter-top b{ margin:0; }
+    .counter-switch{ width:auto; }
+    .counter-switch button{ flex:0 0 auto; min-width:52px; min-height:40px; }
+    .counter-item{ display:grid; grid-template-columns:46px minmax(0,1fr); gap:12px; align-items:start; }
+    .counter-img{ width:46px; height:60px; object-fit:cover; object-position:top; border-radius:10px; background:rgba(127,127,127,.18); }
+    .counter-strength{ font-size:.72rem; font-weight:900; padding:3px 8px; border-radius:999px; border:1px solid currentColor; color:var(--muted); }
+    html .counter-strength.is-strong.is-strong{ background:#7be0a0; border-color:#7be0a0; color:#0b0f17 !important; }
+    html .counter-strength.is-meta-pick.is-meta-pick{ background:#ffbd59; border-color:#ffbd59; color:#0b0f17 !important; }
+    .counter-plan{ margin:0; padding:10px 12px; border-left:3px solid var(--brand); background:rgba(255,189,89,.08); border-radius:0 12px 12px 0; color:var(--ink); line-height:1.45rem; }
+    .counter-note, .counter-empty{ margin:0; font-size:.86rem; color:var(--muted); }
+
+    /* Tablets */
+    @media (min-width:700px){
+      .info-cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+      .modal-card{ width:min(1080px, 100%); }
+      .modal{ align-items:center; }
+    }
+    @media (min-width:700px) and (max-width:1180px){
+      .hero{ height:92px; }
+      .grid{ --char-min:122px; }
+      .char-sub .chip:last-child{ white-space:normal; text-align:center; border-radius:10px; line-height:1.2; }
+    }
+    /* Touch screens: finger-sized buttons, no blur effects (they slow down scrolling) */
+    @media (pointer:coarse){
+      .controls-row .btn, .meta-switch button, .lang-pick select, #sortToggleBtn, #mergeToggleBtn, .dash-btn, #logoutBtn{ min-height:44px; }
+      #logoutBtn{ display:inline-flex; align-items:center; justify-content:center; }
+      #topSearch, .search input, .preset-picker-search input{ font-size:16px; }
+      .sidebar, .topbar, .surface, .card, .modal, .modal-card{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+      .modal{ background:rgba(0,0,0,.78); }
+      html:not([data-theme="light"]) .modal-card, html:not([data-theme="light"]) .topbar{ background:#0e121c !important; }
+      html[data-theme="light"] .modal-card, html[data-theme="light"] .topbar{ background:#fff !important; }
+      .char-card:hover{ transform:none; }
+    }
   </style>
 <style id="sidebarCleanGuardStyle">/* sidebar clean guard */ #sidebar .sb-close,#sbClose{display:none!important}</style>
   <link rel="stylesheet" href="assets/css/readability-theme.css?v=20260629" />
@@ -2025,6 +2063,8 @@
       <div class="modal-body">
         <div class="badge-row" id="infoBadges"></div>
 
+        <div class="info-cols">
+        <div class="info-col">
         <div class="info-block">
           <b id="infoSkillTitle">Skill: —</b>
           <p class="txt" id="infoSkillDesc">—</p>
@@ -2052,12 +2092,20 @@
           <p class="txt" id="infoRole">—</p>
         </div>
 
+        </div>
+        <div class="info-col">
         <div class="info-block" id="infoCounterBlock">
-          <b id="infoCounterTitle">Character Counters</b>
-          <p class="txt counter-category" id="infoCounterCategory" style="display:none;">—</p>
-          <div id="infoCounterList" class="counter-list">
-            <div class="counter-empty">No counter recommendations available yet.</div>
+          <div class="counter-top">
+            <b id="infoCounterTitle">Counters</b>
+            <div class="meta-switch counter-switch" id="infoCounterSwitch" role="group" aria-label="Show counters for">
+              <button type="button" data-counter-mode="br" aria-pressed="true">BR</button>
+              <button type="button" data-counter-mode="cs" aria-pressed="false">CS</button>
+            </div>
           </div>
+          <p class="txt counter-category" id="infoCounterCategory" style="display:none;">—</p>
+          <div id="infoCounterList" class="counter-list"></div>
+        </div>
+        </div>
         </div>
       </div>
     </div>
@@ -2072,7 +2120,7 @@
       PET_URL: 'pet.json',
       LOADOUT_URL: 'loadout.json',
       CACHE_KEY: 'ff_chars_cache_v8_lang',
-      COUNTER_CACHE_KEY: 'ff_char_counter_cache_v1',
+      I18N_URLS: ['assets/js/character-i18n.js?v=20261228', 'assets/js/counter-i18n.js?v=20261228'],
       PET_CACHE_KEY: 'ff_pet_cache_v1',
       LOADOUT_CACHE_KEY: 'ff_loadout_cache_v1',
       PRESET_STORE_KEY: 'ff_character_preset_builder_v1',
@@ -2210,6 +2258,7 @@
     const metaTitleText = document.getElementById('metaTitleText');
     const metaHint = document.getElementById('metaHint');
     const metaSwitch = document.getElementById('metaSwitch');
+    const infoCounterSwitch = document.getElementById('infoCounterSwitch');
     const showingPill = document.getElementById('searchCountPill');
     const topSearch = document.getElementById('searchInput');
     const sortToggleBtn = document.getElementById('sortToggleBtn');
@@ -2314,9 +2363,10 @@
       lang = LANGS.includes(langSelect.value) ? langSelect.value : 'en';
       localStorage.setItem(KEY_LANG, lang);
       renderPresetBuilder();
-      if (infoModal.classList.contains('show') && lastOpenedChar){
-        openInfo(lastOpenedChar, lastOpenedMetaFlag, true);
-      }
+      const refreshInfo = () => {
+        if (infoModal.classList.contains('show') && lastOpenedChar) openInfo(lastOpenedChar, lastOpenedMetaFlag, true);
+      };
+      loadTranslations().then(refreshInfo);
     });
 
     function getCategoryClass(c){
@@ -3250,14 +3300,16 @@
       const t = setTimeout(() => ctrl.abort(), 12000);
 
       try{
-        const url = CFG.CHAR_URL + (CFG.CHAR_URL.includes('?') ? '&' : '?') + 'v=' + Date.now();
-        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        const res = await fetch(CFG.CHAR_URL, { cache: 'no-cache', signal: ctrl.signal }); // re-downloads only if the file changed
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const arr = Array.isArray(data) ? data : [];
-        allCharacters = arr;
+        const changed = !allCharacters.length || JSON.stringify(allCharacters) !== JSON.stringify(arr);
         writeCache(arr, CFG.CACHE_KEY);
-        renderGrids();
+        if (changed){
+          allCharacters = arr;
+          renderGrids();
+        }
       }catch(err){
         console.warn('Character fetch failed:', err);
         if (!allCharacters.length){
@@ -3281,8 +3333,7 @@
       const t = setTimeout(() => ctrl.abort(), 12000);
 
       try{
-        const url = CFG.PET_URL + (CFG.PET_URL.includes('?') ? '&' : '?') + 'v=' + Date.now();
-        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        const res = await fetch(CFG.PET_URL, { cache: 'no-cache', signal: ctrl.signal }); // re-downloads only if the file changed
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         allPets = Array.isArray(data) ? data : [];
@@ -3306,8 +3357,7 @@
       const t = setTimeout(() => ctrl.abort(), 12000);
 
       try{
-        const url = CFG.LOADOUT_URL + (CFG.LOADOUT_URL.includes('?') ? '&' : '?') + 'v=' + Date.now();
-        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        const res = await fetch(CFG.LOADOUT_URL, { cache: 'no-cache', signal: ctrl.signal }); // re-downloads only if the file changed
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         allLoadouts = Array.isArray(data) ? data : [];
@@ -3324,26 +3374,40 @@
       return tidy(v).toLowerCase().replace(/[^a-z0-9]+/g, '');
     }
 
-    async function loadCounters(){
-      const cached = readCache(CFG.COUNTER_CACHE_KEY);
-      if (cached) counterCharacters = cached;
+    let countersPromise = null;
+    function loadCounters(){
+      return countersPromise ||= (async () => {
+        try{
+          localStorage.removeItem('ff_char_counter_cache_v1'); // old copy, no longer used
+          const res = await fetch(CFG.COUNTER_URL, { cache: 'no-cache' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          counterCharacters = Array.isArray(data) ? data : [];
+          if (infoModal.classList.contains('show') && lastOpenedChar) renderCounterSection(lastOpenedChar);
+        }catch(err){
+          countersPromise = null; // try again the next time a character is opened
+          console.warn('Counter fetch failed:', err);
+        }
+      })();
+    }
 
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 12000);
+    // Translations are only downloaded when a language other than English is picked.
+    let i18nPromise = null;
+    function loadTranslations(){
+      if (lang === 'en') return Promise.resolve();
+      return i18nPromise ||= Promise.all(CFG.I18N_URLS.map(src => new Promise((done) => {
+        const el = document.createElement('script');
+        el.src = src;
+        el.async = false;
+        el.onload = done;
+        el.onerror = () => { i18nPromise = null; done(); };
+        document.head.appendChild(el);
+      })));
+    }
 
-      try{
-        const url = CFG.COUNTER_URL + (CFG.COUNTER_URL.includes('?') ? '&' : '?') + 'v=' + Date.now();
-        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const arr = Array.isArray(data) ? data : [];
-        counterCharacters = arr;
-        writeCache(arr, CFG.COUNTER_CACHE_KEY);
-      }catch(err){
-        console.warn('Counter fetch failed:', err);
-      }finally{
-        clearTimeout(t);
-      }
+    let presetDataPromise = null;
+    function loadPresetData(){
+      return presetDataPromise ||= Promise.all([loadPets(), loadLoadouts()]);
     }
 
     function findCounterEntry(character){
@@ -3532,109 +3596,104 @@ if (field){
       history.forEach(update => addBalanceNote(update, tidy(update.patch)));
     }
 
+    let counterMode = null; // null = follow the BR/CS switch on the page
     function renderCounterSection(character){
+      const mode = counterMode || (currentMetaMode === 'meta' ? 'br' : 'cs');
       const entry = findCounterEntry(character);
+      if (!counterCharacters.length) loadCounters();
 
+      infoCounterTitle.textContent = ui('Counters in {m}', { m: mode.toUpperCase() });
+      infoCounterSwitch.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.counterMode === mode)));
       infoCounterList.innerHTML = '';
       infoCounterCategory.style.display = 'none';
-      infoCounterCategory.textContent = '';
+
+      const line = (cls, text) => {
+        const p = document.createElement('p');
+        p.className = cls;
+        p.textContent = text;
+        infoCounterList.appendChild(p);
+      };
 
       if (!entry){
-        const empty = document.createElement('div');
-        empty.className = 'counter-empty';
-        empty.textContent = 'No counter recommendations available for this character yet.';
-        infoCounterList.appendChild(empty);
+        line('counter-empty', counterCharacters.length ? 'No counter recommendations available for this character yet.' : 'Loading…');
         return;
       }
 
-      const category = tidy(entry?.counter_category);
+      const category = tidy(entry.counter_category);
       if (category){
-        infoCounterCategory.textContent = 'Counter Category: ' + category;
+        infoCounterCategory.textContent = ui('Its strength') + ': ' + tr(category);
         infoCounterCategory.style.display = '';
       }
 
-      const allCounters = Array.isArray(entry?.counters) ? entry.counters : [];
-      const groupedActive = Array.isArray(entry?.active_counters)
-        ? entry.active_counters
-        : allCounters.filter(item => tidy(item?.skill_type || item?.counter_skill_type).toLowerCase() === 'active');
-      const groupedPassive = Array.isArray(entry?.passive_counters)
-        ? entry.passive_counters
-        : allCounters.filter(item => tidy(item?.skill_type || item?.counter_skill_type).toLowerCase() === 'passive');
+      const plan = (entry[mode + '_gameplan'] || []).map(tr).join(' ');
+      if (plan) line('counter-plan', ui('How to beat it') + ': ' + plan);
 
-      if (!groupedActive.length && !groupedPassive.length && !allCounters.length){
-        const empty = document.createElement('div');
-        empty.className = 'counter-empty';
-        empty.textContent = 'No counter recommendations available for this character yet.';
-        infoCounterList.appendChild(empty);
+      const list = (mode === 'br' ? entry.br_counters : entry.counters) || [];
+      if (!list.length){
+        line('counter-empty', ui('No direct counter needed here.'));
         return;
       }
 
+      const metaField = mode === 'br' ? 'meta' : 'cs_meta';
       function addCounterRow(parent, item){
         const row = document.createElement('div');
         row.className = 'counter-item';
+        const who = allCharacters.find(c => tidy(c.name) === tidy(item.name));
 
+        const img = document.createElement('img');
+        img.className = 'counter-img';
+        img.src = who?.image_url || FALLBACK_IMG;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        wireImgFallback(img);
+
+        const body = document.createElement('div');
         const head = document.createElement('div');
         head.className = 'counter-head';
-
-        const name = document.createElement('span');
-        name.className = 'counter-name';
-        name.textContent = tidy(item?.name) || 'Unknown';
-        head.appendChild(name);
-
-        const skill = tidy(item?.skill);
-        if (skill){
-          const skillChip = document.createElement('span');
-          skillChip.className = 'counter-skill';
-          skillChip.textContent = skill;
-          skillChip.title = skill;
-          head.appendChild(skillChip);
-        }
-
-        const scenario = tidy(item?.cs_scenario);
-        if (scenario){
-          const scenarioChip = document.createElement('span');
-          scenarioChip.className = 'counter-skill';
-          scenarioChip.textContent = scenario;
-          scenarioChip.title = scenario;
-          head.appendChild(scenarioChip);
-        }
+        const add = (cls, text) => {
+          const el = document.createElement('span');
+          el.className = cls;
+          el.textContent = text;
+          head.appendChild(el);
+        };
+        add('counter-name', tidy(item.name));
+        add('counter-strength ' + (item.priority === 'primary' ? 'is-strong' : ''), ui(item.priority === 'primary' ? 'Strong' : 'Situational'));
+        if (lower(who?.[metaField] || 'no') === 'yes') add('counter-strength is-meta-pick', 'META');
 
         const reason = document.createElement('p');
         reason.className = 'counter-reason';
-        reason.textContent = tidy(item?.reason) || 'No reason provided.';
+        reason.textContent = tr(item.reason);
 
-        row.appendChild(head);
-        row.appendChild(reason);
+        body.append(head, reason);
+        row.append(img, body);
         parent.appendChild(row);
       }
 
-      function addCounterGroup(label, list){
-        if (!list.length) return;
+      [['Active', 'Active counters'], ['Passive', 'Passive counters']].forEach(([type, label]) => {
+        const rows = list.filter(item => tidy(item.skill_type) === type);
+        if (!rows.length) return;
         const section = document.createElement('section');
         section.className = 'counter-section';
-
         const title = document.createElement('h4');
         title.className = 'counter-section-title';
-        title.innerHTML = `${label} Counters <span>${list.length}</span>`;
+        title.textContent = ui(label);
         section.appendChild(title);
-
-        list.forEach(item => addCounterRow(section, item));
+        rows.forEach(item => addCounterRow(section, item));
         infoCounterList.appendChild(section);
-      }
+      });
 
-      addCounterGroup('Active', groupedActive);
-      addCounterGroup('Passive', groupedPassive);
-
-      if (!groupedActive.length && !groupedPassive.length){
-        addCounterGroup('General', allCounters);
-      }
+      line('counter-note', ui('Worked out from skill descriptions, not from measured win rates.'));
     }
 
     function openInfo(c, metaFlag, keepOpen=false){
       lastOpenedChar = c;
       lastOpenedMetaFlag = !!metaFlag;
 
-      if (!keepOpen) lastFocusEl = document.activeElement;
+      if (!keepOpen){
+        lastFocusEl = document.activeElement;
+        counterMode = null;
+      }
 
       const name = tidy(c?.name) || '—';
       const role = tidy(c?.role) || 'N/A';
@@ -3664,7 +3723,6 @@ if (field){
 
       renderUsageSection(c);
       renderBalanceSection(c);
-      infoCounterTitle.textContent = 'Character Counters';
       renderCounterSection(c);
 
       if (!keepOpen){
@@ -3733,6 +3791,13 @@ if (field){
       if (e.key === 'Escape' && infoModal.classList.contains('show')) closeInfo();
     });
 
+    infoCounterSwitch?.addEventListener('click', (event) => {
+      const picked = event.target.closest('button[data-counter-mode]')?.dataset.counterMode;
+      if (!picked || !lastOpenedChar) return;
+      counterMode = picked;
+      renderCounterSection(lastOpenedChar);
+    });
+
     metaSwitch?.addEventListener('click', (event) => {
       const picked = event.target.closest('button[data-mode]')?.dataset.mode;
       if (!picked || picked === currentMetaMode) return;
@@ -3764,6 +3829,7 @@ if (field){
 
     presetToggleBtn?.addEventListener('click', () => {
       const collapsed = presetBuilder.classList.toggle('is-collapsed');
+      if (!collapsed) loadPresetData();
       presetToggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     });
 
@@ -3795,7 +3861,9 @@ if (field){
         logout();
       });
 
-      await Promise.all([loadCharacters(), loadCounters(), loadPets(), loadLoadouts()]);
+      await Promise.all([loadCharacters(), loadTranslations()]);
+      if (!presetBuilder.classList.contains('is-collapsed')) loadPresetData();
+      (window.requestIdleCallback || ((fn) => setTimeout(fn, 600)))(loadCounters);
     });
   </script>
   <script src="assets/js/global-site-search.js?v=20261219" defer></script>
