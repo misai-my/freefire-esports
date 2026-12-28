@@ -3404,7 +3404,7 @@ function toggleTeamFilterMode() {
 }
 
 async function loadAllDraftRecords() {
-  const { data, error } = await client
+  const { data: saved, error } = await client
     .from('draft_records')
     .select('id, match_date, game_number, team_left, team_right, team_left_score, team_right_score, map, tournament_name, state')
     .order('match_date', { ascending: false })
@@ -3416,7 +3416,8 @@ async function loadAllDraftRecords() {
   }
 
   await FFImages.ready(); // this list can load before the picture files
-  ALL_DRAFT_RECORDS = FFImages.fixRecords(data);
+  const data = FFImages.fixRecords(saved);
+  ALL_DRAFT_RECORDS = data;
 
   const filterSelect = document.getElementById('teamFilter');
   const tournamentFilter = document.getElementById('tournamentFilter');
