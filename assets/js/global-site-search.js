@@ -57,7 +57,7 @@
   async function addMatchData(){
     const client = window.__FF_SUPABASE_CLIENT;
     if(!client || !window.FF_ACCESS?.canAccessPage?.('clash-data.html')) return;
-    if(!window.FFData) await loadScript('assets/js/ff-data.js?v=20261219');
+    if(!window.FFData) await loadScript('assets/js/ff-data.js?v=20261228');
     const records = await window.FFData.loadMatches(client);
     const players = new Map(), teams = new Map();
     records.forEach(r => [[r.team_left,0],[r.team_right,4]].forEach(([team, start]) => {

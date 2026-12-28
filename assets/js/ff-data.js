@@ -15,12 +15,12 @@
   // Entries used in older matches that are no longer in the reference files.
   const LEGACY = {
     skills: [
-      { name:'Moco Awaken', skill:'ENIGMAS EYE', image_url:'https://i.imgur.com/mAZ3tQJ.webp' },
-      { name:'Andrew Awaken', skill:'WOLF PACK', image_url:'https://i.imgur.com/1d0Lspr.webp' }
+      { name:'Moco Awaken', skill:'ENIGMAS EYE', image_url:'https://misai-my.github.io/freefire-esports/assets/characters/moco-awaken.webp' },
+      { name:'Andrew Awaken', skill:'WOLF PACK', image_url:'https://misai-my.github.io/freefire-esports/assets/characters/andrew-awaken.webp' }
     ],
     weapons: [
-      { name:'Mini Uzi', type:'Pistol', image_url:'https://i.imgur.com/3WtAum8.webp' },
-      { name:'ParaFAL', type:'Assault Rifle', image_url:'https://i.imgur.com/4p4BDtG.webp' }
+      { name:'Mini Uzi', type:'Pistol', image_url:'https://misai-my.github.io/freefire-esports/assets/weapons/mini-uzi.webp' },
+      { name:'ParaFAL', type:'Assault Rifle', image_url:'https://misai-my.github.io/freefire-esports/assets/weapons/parafal.webp' }
     ]
   };
 

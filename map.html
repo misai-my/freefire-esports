@@ -489,12 +489,12 @@
         <div class="select-wrap" id="map-select-wrap">
           <span id="map-select-label" aria-hidden="true">Bermuda</span>
           <select id="map-select" aria-label="Map" disabled>
-            <option value="https://i.imgur.com/V6iUHaA.jpeg" data-mode="">Bermuda</option>
-            <option value="https://i.imgur.com/ieY0LHk.jpeg" data-mode="">Purgatory</option>
-            <option value="https://i.imgur.com/48O1Jf8.jpeg" data-mode="">Alpine</option>
-            <option value="https://i.imgur.com/4Yz12P9.jpeg" data-mode="">Kalahari</option>
-            <option value="https://i.imgur.com/x5he05R.jpeg" data-mode="">NeXTerra</option>
-            <option value="https://i.imgur.com/IX1oY9Z.jpeg" data-mode="">Solara</option>
+            <option value="assets/maps/bermuda.jpg" data-mode="">Bermuda</option>
+            <option value="assets/maps/purgatory.jpg" data-mode="">Purgatory</option>
+            <option value="assets/maps/alpine.jpg" data-mode="">Alpine</option>
+            <option value="assets/maps/kalahari.jpg" data-mode="">Kalahari</option>
+            <option value="assets/maps/nexterra.jpg" data-mode="">NeXTerra</option>
+            <option value="assets/maps/solara.jpg" data-mode="">Solara</option>
           </select>
         </div>
         <div class="viewport-controls" role="group" aria-label="Map navigation">
@@ -1795,7 +1795,13 @@
     };
 
     const isPoint = (point) => Number.isFinite(point?.x) && Number.isFinite(point?.y);
-    const isMap = (value) => Array.from(mapSelect.options).some(option => option.value === value);
+    // Plans saved before Dec 2026 stored the map as an Imgur link. Point those at the same map here.
+    const OLD_MAPS = { "V6iUHaA":"bermuda", "ieY0LHk":"purgatory", "48O1Jf8":"alpine", "4Yz12P9":"kalahari", "x5he05R":"nexterra", "IX1oY9Z":"solara" };
+    const currentMap = (value) => {
+      const old = OLD_MAPS[/imgur\.com\/(\w+)/.exec(String(value || ""))?.[1]];
+      return old ? `assets/maps/${old}.jpg` : value;
+    };
+    const isMap = (value) => Array.from(mapSelect.options).some(option => option.value === currentMap(value));
     const isCircle = (circle) => isPoint(circle) && Number.isFinite(circle.r) && circle.r > 0;
     const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
 
@@ -1903,8 +1909,8 @@
     }
 
     function applyMapState(state){
-      if (isMap(state?.map) && state.map !== mapSelect.value){
-        mapSelect.value = state.map;
+      if (isMap(state?.map) && currentMap(state.map) !== mapSelect.value){
+        mapSelect.value = currentMap(state.map);
         updateMapLabel();
         setMapBg();
         fitMap.click();

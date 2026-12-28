@@ -6,6 +6,11 @@
   'use strict';
   if(window.FFImages) return;
 
+  // In older matches but no longer in the reference files.
+  const OLD = {
+    skills:[['moco awaken','https://misai-my.github.io/freefire-esports/assets/characters/moco-awaken.webp'],['andrew awaken','https://misai-my.github.io/freefire-esports/assets/characters/andrew-awaken.webp']],
+    weapons:[['mini uzi','https://misai-my.github.io/freefire-esports/assets/weapons/mini-uzi.webp']]
+  };
   const maps = { skills:new Map(), pets:new Map(), loadouts:new Map(), weapons:new Map() };
   const KIND = { bans:'skills', picks:'skills', passives:'skills', pets:'pets', loadouts:'loadouts', weapons:'weapons' };
   const key = name => String(name || '').trim().toLowerCase();
@@ -14,7 +19,7 @@
   function use(lists){
     Object.keys(maps).forEach(kind => {
       if(!Array.isArray(lists?.[kind])) return;
-      maps[kind] = new Map(lists[kind].filter(x => x?.name && x.image_url).map(x => [key(x.name), x.image_url]));
+      maps[kind] = new Map([...(OLD[kind] || []), ...lists[kind].filter(x => x?.name && x.image_url).map(x => [key(x.name), x.image_url])]);
     });
   }
   // For pages that have not loaded the reference files themselves.
