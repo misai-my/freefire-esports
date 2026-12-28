@@ -701,7 +701,7 @@
       text-overflow:ellipsis;
     }
     .balance-badge.buffed{ background:linear-gradient(135deg,#8dffba,#38d67b); }
-    .balance-badge.nerfed{ background:linear-gradient(135deg,#ff9a9a,#ff5a5a); }
+    .balance-badge.nerfed{ background:linear-gradient(135deg,#ffb0b0,#ff7676); }
     .balance-badge.skill-boost{ background:linear-gradient(135deg,#8feaff,#ffbd59); }
     .char-card.has-balance-buffed{ border-color:rgba(113,208,131,.34); }
     .char-card.has-balance-nerfed{ border-color:rgba(255,90,90,.34); }
@@ -748,6 +748,18 @@
     .balance-tag.buffed{ background:#71d083; }
     .balance-tag.nerfed{ background:#ff5a5a; }
     .balance-tag.skill-boost{ background:#4dd3ff; }
+    /* Dark text on the bright labels. !important is needed: readability-theme.css sets every badge/tag to the page text color. */
+    html .balance-badge.balance-badge.balance-badge,
+    html .balance-tag.balance-tag.balance-tag{ color:#000 !important; border-color:rgba(0,0,0,.28) !important; text-shadow:none; }
+    .balance-badge{ font-size:.68rem; letter-spacing:0; padding:4px 7px; left:5px; bottom:6px; max-width:calc(100% - 10px); }
+    .balance-badge.reworked{ background:linear-gradient(135deg,#a5ecff,#4dd3ff); }
+    .char-card.has-balance-reworked{ border-color:rgba(77,211,255,.34); }
+    .dot.reworked{ background:#4dd3ff; }
+    .balance-note.reworked{ border-color:rgba(77,211,255,.26); background:rgba(77,211,255,.07); }
+    html .balance-tag.balance-tag.reworked{ background:#4dd3ff !important; }
+    html .balance-tag.balance-tag.buffed{ background:#71d083 !important; }
+    html .balance-tag.balance-tag.nerfed{ background:#ff8080 !important; }
+    html .balance-tag.balance-tag.skill-boost{ background:#4dd3ff !important; }
     .balance-change-lines{
       margin:6px 0 0 0;
       padding-left:18px;
@@ -2295,11 +2307,11 @@
       const update = c?.balance_update;
       if (!update || !update.change_type) return null;
       const type = tidy(update.change_type).toLowerCase();
-      if (!['buffed','nerfed'].includes(type)) return null;
+      if (!['buffed','nerfed','reworked'].includes(type)) return null;
       return {
         ...update,
         change_type: type,
-        label: tidy(update.label) || (type === 'buffed' ? 'BUFF' : 'NERF')
+        label: tidy(update.label) || ({ buffed:'BUFF', nerfed:'NERF', reworked:'REWORK' })[type]
       };
     }
 
@@ -2321,6 +2333,7 @@
       const t = tidy(type).toLowerCase();
       if (t === 'buffed') return 'buffed';
       if (t === 'nerfed') return 'nerfed';
+      if (t === 'reworked') return 'reworked';
       return 'skill-boost';
     }
 
