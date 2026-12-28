@@ -17,6 +17,7 @@
   <script src="assets/js/app-config.js"></script>
 
     <script src="assets/js/access-control.js?v=20261219"></script>
+    <script src="assets/js/character-i18n.js?v=20261228"></script>
 <style>
     :root{
       --bg:#07090f;
@@ -538,12 +539,6 @@
       border-color: rgba(255,189,89,.28);
     }
 
-    .meta-mode-pill{
-      border-color: rgba(255,189,89,.18);
-      gap:8px;
-    }
-    .meta-label.short{display:none;}
-
     .section-title{
       margin: 16px 0 10px 0;
       font-family: Orbitron, sans-serif;
@@ -702,12 +697,10 @@
     }
     .balance-badge.buffed{ background:linear-gradient(135deg,#8dffba,#38d67b); }
     .balance-badge.nerfed{ background:linear-gradient(135deg,#ffb0b0,#ff7676); }
-    .balance-badge.skill-boost{ background:linear-gradient(135deg,#8feaff,#ffbd59); }
     .char-card.has-balance-buffed{ border-color:rgba(113,208,131,.34); }
     .char-card.has-balance-nerfed{ border-color:rgba(255,90,90,.34); }
     .dot.buffed{ background:#71d083; }
     .dot.nerfed{ background:#ff5a5a; }
-    .dot.skill-boost{ background:#4dd3ff; }
     .balance-list{
       display:grid;
       gap:10px;
@@ -723,7 +716,6 @@
     }
     .balance-note.buffed{ border-color:rgba(113,208,131,.28); background:rgba(113,208,131,.08); }
     .balance-note.nerfed{ border-color:rgba(255,90,90,.28); background:rgba(255,90,90,.08); }
-    .balance-note.skill-boost{ border-color:rgba(77,211,255,.26); background:rgba(77,211,255,.07); }
     .balance-note-title{
       display:flex;
       align-items:center;
@@ -747,7 +739,6 @@
     }
     .balance-tag.buffed{ background:#71d083; }
     .balance-tag.nerfed{ background:#ff5a5a; }
-    .balance-tag.skill-boost{ background:#4dd3ff; }
     /* Dark text on the bright labels. !important is needed: readability-theme.css sets every badge/tag to the page text color. */
     html .balance-badge.balance-badge.balance-badge,
     html .balance-tag.balance-tag.balance-tag{ color:#000 !important; border-color:rgba(0,0,0,.28) !important; text-shadow:none; }
@@ -756,7 +747,6 @@
     html .balance-badge.balance-badge.older.buffed{ background:#cfeeda !important; }
     html .balance-badge.balance-badge.older.nerfed{ background:#f6d3d3 !important; }
     html .balance-badge.balance-badge.older.reworked{ background:#cdebf6 !important; }
-    html .balance-badge.balance-badge.older.skill-boost{ background:#e6e3d2 !important; }
     .balance-note.fix{ border-color:var(--line2, rgba(255,255,255,.14)); background:rgba(160,170,190,.08); }
     .dot.fix{ background:#b8c0d0; }
     html .balance-tag.balance-tag.fix{ background:#c9d0dd !important; }
@@ -767,6 +757,15 @@
       width:auto; height:auto; top:3px; left:3px; padding:3px 5px; border-radius:999px; border:1px solid rgba(0,0,0,.28);
       background:#ffbd59; color:#000 !important; font-size:.54rem; line-height:1; font-weight:1000; box-shadow:0 4px 12px rgba(0,0,0,.3);
     }
+    .meta-switch{ display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; padding:4px; border-radius:14px; border:1px solid var(--line2, rgba(255,255,255,.16)); }
+    .meta-switch-label{ padding:0 8px; font-size:.82rem; font-weight:800; color:var(--ink); }
+    .meta-switch button{ min-height:36px; padding:0 12px; border:0; border-radius:10px; background:transparent; color:var(--ink) !important; font:inherit; font-size:.84rem; font-weight:900; cursor:pointer; }
+    .meta-switch button[aria-pressed="true"]{ background:#ffbd59 !important; color:#000 !important; }
+    .meta-switch button:focus-visible, .lang-pick select:focus-visible{ outline:2px solid var(--accent, #4dd3ff); outline-offset:2px; }
+    .lang-pick{ display:inline-flex; align-items:center; gap:8px; font-size:.82rem; font-weight:800; color:var(--ink); }
+    .lang-pick select{ min-height:40px; padding:0 10px; border-radius:12px; border:1px solid var(--line2, rgba(255,255,255,.16)); background:#1a2233; color:#fff; font:inherit; font-weight:800; }
+    html[data-theme="light"] .lang-pick select{ background:#fff; color:#0f172a; }
+    @media (max-width:560px){ .meta-switch{ width:100%; } .meta-switch-label{ width:100%; padding:4px 8px 0; } .meta-switch button{ flex:1; min-height:42px; } .lang-pick{ width:100%; } .lang-pick select{ flex:1; min-height:44px; } }
     .rework-table{ width:100%; border-collapse:collapse; table-layout:fixed; margin-top:8px; font-size:.92rem; line-height:1.35; }
     .rework-table th, .rework-table td{ padding:8px; text-align:left; vertical-align:top; border-top:1px solid rgba(140,150,175,.28); overflow-wrap:break-word; }
     .rework-table thead th{ border-top:0; font-size:.8rem; }
@@ -791,7 +790,6 @@
     html .balance-tag.balance-tag.reworked{ background:#4dd3ff !important; }
     html .balance-tag.balance-tag.buffed{ background:#71d083 !important; }
     html .balance-tag.balance-tag.nerfed{ background:#ff8080 !important; }
-    html .balance-tag.balance-tag.skill-boost{ background:#4dd3ff !important; }
     .balance-change-lines{
       margin:6px 0 0 0;
       padding-left:18px;
@@ -1491,11 +1489,10 @@
       .usertext b{max-width: 92px; font-size: .88rem;}
       .userchip{max-width:150px;}
 
+      .main{ width:100%; } /* without this the page grew wider than the screen */
       .controls-left{
         width:100%;
-        flex-wrap:nowrap;
-        overflow-x:auto;
-        -webkit-overflow-scrolling: touch;
+        flex-wrap:wrap;
         padding-bottom:2px;
       }
       .controls-left::-webkit-scrollbar{display:none;}
@@ -1503,14 +1500,6 @@
       .controls-right{
         width:100%;
       }
-
-      .meta-mode-pill{
-        width: 100%;
-        justify-content: space-between;
-        padding: 6px 8px;
-      }
-      .meta-label.full{display:none;}
-      .meta-label.short{display:inline;}
 
       .hero{height: 120px;}
       .hero-content{left:12px; right:12px; bottom:12px;}
@@ -1969,13 +1958,21 @@
             <div class="controls-right">
               <button class="btn" id="sortToggleBtn" type="button">Sort: A–Z</button>
               <button class="btn" id="mergeToggleBtn" type="button">View: Split</button>
-              <button class="btn" id="langToggleBtn" type="button">Desc: EN</button>
+              <label class="lang-pick">Language
+                <select id="langSelect" aria-label="Language">
+                  <option value="en">English</option>
+                  <option value="ms">Bahasa Melayu</option>
+                  <option value="id">Bahasa Indonesia</option>
+                  <option value="th">ไทย (Thai)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+              </label>
 
-              <span class="pill meta-mode-pill">
-                <span class="meta-label full">Show Meta For:</span>
-                <span class="meta-label short">Meta:</span>
-                <button class="btn brand" id="toggleModeBtn" type="button">Battle Royale</button>
-              </span>
+              <div class="meta-switch" id="metaSwitch" role="group" aria-label="Show meta for">
+                <span class="meta-switch-label">Show meta for</span>
+                <button type="button" data-mode="meta" aria-pressed="true">Battle Royale</button>
+                <button type="button" data-mode="cs_meta" aria-pressed="false">Clash Squad</button>
+              </div>
 
               <a class="btn dash-btn" href="home.html">← Dashboard</a>
             </div>
@@ -2040,6 +2037,11 @@
           <div id="infoUsageList"></div>
         </div>
 
+        <div class="info-block" id="infoCsUsageBlock" style="display:none;">
+          <b id="infoCsUsageTitle">Tournament usage (CS)</b>
+          <div id="infoCsUsageList"></div>
+        </div>
+
         <div class="info-block" id="infoBalanceBlock" style="display:none;">
           <b id="infoBalanceTitle">Balance Update</b>
           <div id="infoBalanceList" class="balance-list"></div>
@@ -2069,7 +2071,7 @@
       COUNTER_URL: 'counter.json',
       PET_URL: 'pet.json',
       LOADOUT_URL: 'loadout.json',
-      CACHE_KEY: 'ff_chars_cache_v7_rework',
+      CACHE_KEY: 'ff_chars_cache_v8_lang',
       COUNTER_CACHE_KEY: 'ff_char_counter_cache_v1',
       PET_CACHE_KEY: 'ff_pet_cache_v1',
       LOADOUT_CACHE_KEY: 'ff_loadout_cache_v1',
@@ -2207,7 +2209,7 @@
     const nonMetaGrid = document.getElementById('nonMetaGrid');
     const metaTitleText = document.getElementById('metaTitleText');
     const metaHint = document.getElementById('metaHint');
-    const toggleModeBtn = document.getElementById('toggleModeBtn');
+    const metaSwitch = document.getElementById('metaSwitch');
     const showingPill = document.getElementById('searchCountPill');
     const topSearch = document.getElementById('searchInput');
     const sortToggleBtn = document.getElementById('sortToggleBtn');
@@ -2255,7 +2257,7 @@
 
     function setModeUI(){
       const isBR = currentMetaMode === 'meta';
-      toggleModeBtn.textContent = isBR ? 'Battle Royale' : 'Clash Squad';
+      metaSwitch.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === currentMetaMode)));
       metaTitleText.textContent = currentMergeMode === 'merged' ? 'All Characters' : 'Meta Characters';
       metaHint.textContent = isBR ? '(Battle Royale)' : '(Clash Squad)';
       nonMetaSectionTitle.style.display = currentMergeMode === 'merged' ? 'none' : '';
@@ -2287,34 +2289,31 @@
     }
 
     const KEY_LANG = 'ff_char_desc_lang_v1';
-    let useMS = (localStorage.getItem(KEY_LANG) === '1');
+    const LANGS = ['en', 'ms', 'id', 'th', 'hi'];
+    let lang = localStorage.getItem(KEY_LANG) || 'en';
+    if (lang === '1') lang = 'ms'; // saved by the old EN/MS button
+    if (!LANGS.includes(lang)) lang = 'en';
 
-    const langToggleBtn = document.getElementById('langToggleBtn');
+    const langSelect = document.getElementById('langSelect');
     let lastOpenedChar = null;
     let lastOpenedMetaFlag = false;
 
-    function getMSDesc(c){ return tidy(c?.description_ms ?? ''); }
-    function getDisplayDesc(c){
-      const en = tidy(c?.description ?? '');
-      const ms = getMSDesc(c);
-      if (useMS) return ms || en || '—';
-      return en || ms || '—';
+    // tr: a text from character.json. ui: a pop-up label. Both fall back to English.
+    const tr = (text) => (window.FF_CHAR_I18N?.[lang]?.[tidy(text)]) || tidy(text);
+    const ui = (text, vars = {}) => {
+      const found = window.FF_CHAR_I18N?.[lang]?.['@' + text] || text;
+      return Object.entries(vars).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), found);
+    };
+    function descIn(item){
+      return (lang !== 'en' && item?.[`description_${lang}`]) || item?.description || item?.description_ms;
     }
-    function anyMSAvailable(){
-      return Array.isArray(allCharacters) && allCharacters.some(c => !!getMSDesc(c));
-    }
-    function syncLangToggleUI(){
-      if (!langToggleBtn) return;
-      langToggleBtn.textContent = useMS ? 'Desc: MS' : 'Desc: EN';
-      langToggleBtn.title = anyMSAvailable()
-        ? 'Toggle description language'
-        : 'No translated data yet for characters. This will auto-work once description_ms is added.';
-    }
+    function getDisplayDesc(c){ return tidy(descIn(c) ?? '') || '—'; }
 
-    langToggleBtn?.addEventListener('click', () => {
-      useMS = !useMS;
-      localStorage.setItem(KEY_LANG, useMS ? '1' : '0');
-      syncLangToggleUI();
+    if (langSelect) langSelect.value = lang;
+    langSelect?.addEventListener('change', () => {
+      lang = LANGS.includes(langSelect.value) ? langSelect.value : 'en';
+      localStorage.setItem(KEY_LANG, lang);
+      renderPresetBuilder();
       if (infoModal.classList.contains('show') && lastOpenedChar){
         openInfo(lastOpenedChar, lastOpenedMetaFlag, true);
       }
@@ -2363,7 +2362,7 @@
     // Every recorded change for a character, newest patch first (OB54 onwards).
     function getSkillHistory(c){
       const past = Array.isArray(c?.balance_update_history) ? c.balance_update_history : [];
-      return [c?.balance_update, ...past, getSkillBoostUpdate(c)]
+      return [c?.balance_update, ...past]
         .filter(u => u && u.change_type)
         .sort((a, b) => patchNumber(b.patch) - patchNumber(a.patch));
     }
@@ -2373,21 +2372,7 @@
     }
     function cardLabel(update){
       if (isLatestPatch(update)) return balanceLabel(update);
-      return `${tidy(update.patch)} ${balanceLabel(update).replace('SKILL BOOST', 'BOOST')}`;
-    }
-
-    function getSkillBoostUpdate(c){
-      if (c?.skill_boost_update) return c.skill_boost_update;
-      if (Array.isArray(c?.skill_boosts) && c.skill_boosts.length){
-        return {
-          label: 'SKILL BOOST',
-          change_type: 'skill_boost',
-          patch: c?.patch_version || 'OB54',
-          changes: c.skill_boosts.map(b => `Added Skill Boost option: ${tidy(b?.name)} — ${tidy(b?.effect)}`),
-          cs_note: c?.cs_perk_point_note || 'Skill Boost value depends on the match mode and upgrade timing.'
-        };
-      }
-      return null;
+      return `${tidy(update.patch)} ${balanceLabel(update)}`;
     }
 
     function balanceClass(type){
@@ -2396,13 +2381,12 @@
       if (t === 'nerfed') return 'nerfed';
       if (t === 'reworked') return 'reworked';
       if (t === 'new') return 'new';
-      if (t === 'fixed' || t === 'adjusted') return 'fix';
-      return 'skill-boost';
+      return 'fix';
     }
 
     function balanceLabel(update){
       if (!update) return '';
-      return tidy(update.label) || (update.change_type === 'buffed' ? 'BUFF' : update.change_type === 'nerfed' ? 'NERF' : 'SKILL BOOST');
+      return tidy(update.label) || (update.change_type === 'buffed' ? 'BUFF' : update.change_type === 'nerfed' ? 'NERF' : 'UPDATE');
     }
 
     function balancePill(update){
@@ -2427,7 +2411,7 @@
         tidy(c?.skill_type),
         tidy(c?.skill),
         tidy(c?.description),
-        getMSDesc(c),
+        ...LANGS.slice(1).map(l => tidy(c?.[`description_${l}`])),
         ...history
       ].filter(Boolean).join(' ').toLowerCase();
     }
@@ -2516,14 +2500,14 @@
       return '';
     }
 
-    function getPresetDesc(item, kind){
+    function getPresetDesc(item, kind, english = false){
       if (!item) return '';
       if (kind === 'loadout'){
-        const desc = item?.description_ms && useMS ? item.description_ms : (item?.description ?? item?.description_ms);
+        const desc = (english && item?.description) || descIn(item);
         if (isPlainObj(desc)) return presetTidy(desc.br || desc.BR || desc.en || desc.text || desc.cs || desc.CS);
         return presetTidy(desc || item?.desc || item?.details || item?.summary);
       }
-      const desc = useMS ? (item?.description_ms ?? item?.description) : (item?.description ?? item?.description_ms);
+      const desc = (english && item?.description) || descIn(item);
       return presetTidy(desc || item?.desc || item?.details || item?.summary || item?.info || item?.notes);
     }
 
@@ -2732,7 +2716,7 @@
         getPresetName(item),
         getPresetSub(item, 'active'),
         getPresetSkillLine(item, 'active'),
-        getPresetDesc(item, 'active'),
+        getPresetDesc(item, 'active', true), // English: the word lists below are English
         presetTidy(item?.role),
         presetTidy(item?.category),
         presetTidy(item?.type)
@@ -2775,7 +2759,7 @@
         role: presetTidy(item?.role),
         skill_type: presetTidy(item?.skill_type),
         skill: getPresetSkillLine(item, kind),
-        description: getPresetDesc(item, kind),
+        description: getPresetDesc(item, kind, true),
         category: presetTidy(item?.category || item?.type)
       };
     }
@@ -3189,7 +3173,6 @@
 
       renderPresetBuilder();
       setModeUI();
-      syncLangToggleUI();
       syncSortToggleUI();
       applyCharacterSearch(currentSearchTerm);
     }
@@ -3417,29 +3400,40 @@
         return tr;
       };
       const head = document.createElement('thead');
-      head.appendChild(row(['', 'Before', 'After'], 'th'));
+      head.appendChild(row(['', ui('Before'), ui('After')], 'th'));
       const body = document.createElement('tbody');
       changes.forEach(x => {
         const before = tidy(x?.before) || '—', after = tidy(x?.after) || tidy(x?.note) || '—';
-        body.appendChild(row([tidy(x?.field), before, after], 'td', before !== after && !after.startsWith('Not mentioned')));
+        body.appendChild(row([tr(x?.field), tr(before), tr(after)], 'td', before !== after && !after.startsWith('Not mentioned')));
       });
       table.append(head, body);
       return table;
     }
 
     function renderUsageSection(character){
-      const block = document.getElementById('infoUsageBlock');
-      const list = document.getElementById('infoUsageList');
-      const u = character?.br_usage;
+      const br = character?.br_usage, cs = character?.cs_usage;
+      fillUsage('infoUsage', br && `${tidy(br.event)} (BR)`, br && [
+        ['Squads that ran it, whole event', br.squad_pct],
+        ['Squads that ran it, Grand Finals', br.grand_finals_pct]
+      ], br && ui('Played on {p}, before later balance changes. BR meta = in at least 25% of squads.', { p:tidy(br.patch) }));
+      fillUsage('infoCsUsage', cs && `${tidy(cs.event)} (CS)`, cs && [
+        ['Squads that picked it', cs.squad_pct],
+        ...(cs.ban_pct ? [['Matches where it was banned', cs.ban_pct]] : []),
+        ...(cs.win_pct == null ? [] : [['Win rate when picked', cs.win_pct]])
+      ], cs && ui('{n} matches on {p}, before later balance changes. CS meta = picked by at least 25% of squads or banned in at least 25% of matches.', { n:cs.matches, p:tidy(cs.patch) }));
+    }
+    function fillUsage(id, title, rows, noteText){
+      const block = document.getElementById(id + 'Block');
+      const list = document.getElementById(id + 'List');
       list.innerHTML = '';
-      block.style.display = u ? '' : 'none';
-      if (!u) return;
-      document.getElementById('infoUsageTitle').textContent = `${tidy(u.event)} usage (BR)`;
-      [['Squads that ran it, whole event', u.squad_pct], ['Squads that ran it, Grand Finals', u.grand_finals_pct]].forEach(([label, pct]) => {
+      block.style.display = rows ? '' : 'none';
+      if (!rows) return;
+      document.getElementById(id + 'Title').textContent = title;
+      rows.forEach(([label, pct]) => {
         const row = document.createElement('div');
         row.className = 'usage-row';
         const name = document.createElement('span');
-        name.textContent = label;
+        name.textContent = ui(label);
         const value = document.createElement('strong');
         value.textContent = `${pct}%`;
         const bar = document.createElement('div');
@@ -3452,7 +3446,7 @@
       });
       const note = document.createElement('p');
       note.className = 'usage-note';
-      note.textContent = `Played on ${tidy(u.patch)}, before later balance changes. BR meta = in at least 25% of squads.`;
+      note.textContent = noteText;
       list.appendChild(note);
     }
 
@@ -3468,7 +3462,7 @@
       }
 
       infoBalanceBlock.style.display = '';
-      infoBalanceTitle.textContent = 'Skill history (OB54 onwards, newest first)';
+      infoBalanceTitle.textContent = ui('Skill history (OB54 onwards, newest first)');
 
       function addBalanceNote(update, title){
         if (!update) return;
@@ -3491,12 +3485,12 @@
         changes.forEach(change => {
           const li = document.createElement('li');
           if (typeof change === 'string'){
-            li.textContent = change.replace(/^Added Skill Boost option:\s*/, 'Option: ');
+            li.textContent = tr(change);
           } else {
-            const field = tidy(change?.field);
-            const before = tidy(change?.before);
-            const after = tidy(change?.after);
-            const note = tidy(change?.note);
+            const field = tr(change?.field);
+            const before = tr(change?.before);
+            const after = tr(change?.after);
+            const note = tr(change?.note);
 if (field){
               const b = document.createElement('b');
               b.textContent = field + ': ';
@@ -3520,7 +3514,7 @@ if (field){
         if (tidy(update.source_note)){
           const src = document.createElement('p');
           src.className = 'usage-note';
-          src.textContent = tidy(update.source_note);
+          src.textContent = tr(update.source_note);
           box.appendChild(src);
         }
 
@@ -3528,7 +3522,7 @@ if (field){
         if (csNote){
           const p = document.createElement('div');
           p.className = 'balance-cs-note';
-          p.textContent = 'CS note: ' + csNote;
+          p.textContent = ui('CS note:') + ' ' + tr(csNote);
           box.appendChild(p);
         }
 
@@ -3663,8 +3657,9 @@ if (field){
       const cardUpdate = getCardUpdate(c);
       if (cardUpdate) infoBadges.appendChild(balancePill(cardUpdate));
 
-      infoSkillTitle.textContent = 'Skill: ' + (skill || '—') + (useMS ? ' • (MS)' : '');
-      infoSkillDesc.textContent = (st ? (st + ' — ') : '') + (desc || '—');
+      infoSkillTitle.textContent = ui('Skill:') + ' ' + (skill || '—');
+      document.querySelector('#infoModal .modal-body')?.setAttribute('lang', lang);
+      infoSkillDesc.textContent = desc || '—';
       infoRole.textContent = role;
 
       renderUsageSection(c);
@@ -3738,8 +3733,10 @@ if (field){
       if (e.key === 'Escape' && infoModal.classList.contains('show')) closeInfo();
     });
 
-    toggleModeBtn?.addEventListener('click', () => {
-      currentMetaMode = (currentMetaMode === 'meta') ? 'cs_meta' : 'meta';
+    metaSwitch?.addEventListener('click', (event) => {
+      const picked = event.target.closest('button[data-mode]')?.dataset.mode;
+      if (!picked || picked === currentMetaMode) return;
+      currentMetaMode = picked;
       setModeUI();
       renderGrids();
       scheduleSearchApply(currentSearchTerm);
@@ -3782,7 +3779,6 @@ if (field){
     window.addEventListener('DOMContentLoaded', async () => {
       initTheme();
       syncSidebarMode();
-      syncLangToggleUI();
       syncSortToggleUI();
       setModeUI();
 
