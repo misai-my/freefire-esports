@@ -752,6 +752,26 @@
     html .balance-badge.balance-badge.balance-badge,
     html .balance-tag.balance-tag.balance-tag{ color:#000 !important; border-color:rgba(0,0,0,.28) !important; text-shadow:none; }
     .balance-badge{ font-size:.68rem; letter-spacing:0; padding:4px 7px; left:5px; bottom:6px; max-width:calc(100% - 10px); }
+    .balance-badge.older{ font-size:.62rem; }
+    html .balance-badge.balance-badge.older.buffed{ background:#cfeeda !important; }
+    html .balance-badge.balance-badge.older.nerfed{ background:#f6d3d3 !important; }
+    html .balance-badge.balance-badge.older.reworked{ background:#cdebf6 !important; }
+    html .balance-badge.balance-badge.older.skill-boost{ background:#e6e3d2 !important; }
+    .balance-note.fix{ border-color:var(--line2, rgba(255,255,255,.14)); background:rgba(160,170,190,.08); }
+    .dot.fix{ background:#b8c0d0; }
+    html .balance-tag.balance-tag.fix{ background:#c9d0dd !important; }
+    .balance-old{ opacity:.75; }
+    #infoBalanceList .balance-change-lines b{ display:inline; margin:0; font-size:inherit; line-height:inherit; }
+    /* META label (was a small dot) */
+    html .char-card.is-meta .meta-dot{
+      width:auto; height:auto; top:3px; left:3px; padding:3px 5px; border-radius:999px; border:1px solid rgba(0,0,0,.28);
+      background:#ffbd59; color:#000 !important; font-size:.54rem; line-height:1; font-weight:1000; box-shadow:0 4px 12px rgba(0,0,0,.3);
+    }
+    .usage-row{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; margin:8px 0; font-size:.96rem; }
+    .usage-row strong{ font-weight:900; }
+    .usage-bar{ grid-column:1 / -1; height:8px; border-radius:99px; background:rgba(140,150,175,.28); overflow:hidden; }
+    .usage-bar i{ display:block; height:100%; border-radius:99px; background:#ffbd59; }
+    .usage-note{ margin:10px 0 0; font-size:.86rem; line-height:1.4; opacity:.8; }
     .balance-badge.new{ background:linear-gradient(135deg,#ffe08a,#ffbd59); }
     .char-card.has-balance-new{ border-color:rgba(255,189,89,.42); }
     .dot.new{ background:#ffbd59; }
@@ -2008,6 +2028,11 @@
 
 
 
+        <div class="info-block" id="infoUsageBlock" style="display:none;">
+          <b id="infoUsageTitle">Tournament usage (BR)</b>
+          <div id="infoUsageList"></div>
+        </div>
+
         <div class="info-block" id="infoBalanceBlock" style="display:none;">
           <b id="infoBalanceTitle">Balance Update</b>
           <div id="infoBalanceList" class="balance-list"></div>
@@ -2037,7 +2062,7 @@
       COUNTER_URL: 'counter.json',
       PET_URL: 'pet.json',
       LOADOUT_URL: 'loadout.json',
-      CACHE_KEY: 'ff_chars_cache_v4_balance',
+      CACHE_KEY: 'ff_chars_cache_v6_usage',
       COUNTER_CACHE_KEY: 'ff_char_counter_cache_v1',
       PET_CACHE_KEY: 'ff_pet_cache_v1',
       LOADOUT_CACHE_KEY: 'ff_loadout_cache_v1',
@@ -2328,6 +2353,22 @@
       return !!update && patchNumber(update.patch) === newest;
     }
 
+    // Every recorded change for a character, newest patch first (OB54 onwards).
+    function getSkillHistory(c){
+      const past = Array.isArray(c?.balance_update_history) ? c.balance_update_history : [];
+      return [c?.balance_update, ...past, getSkillBoostUpdate(c)]
+        .filter(u => u && u.change_type)
+        .sort((a, b) => patchNumber(b.patch) - patchNumber(a.patch));
+    }
+    // The change named on the card. Fixes are listed in the history only.
+    function getCardUpdate(c){
+      return getSkillHistory(c).find(u => balanceClass(u.change_type) !== 'fix') || null;
+    }
+    function cardLabel(update){
+      if (isLatestPatch(update)) return balanceLabel(update);
+      return `${tidy(update.patch)} ${balanceLabel(update).replace('SKILL BOOST', 'BOOST')}`;
+    }
+
     function getSkillBoostUpdate(c){
       if (c?.skill_boost_update) return c.skill_boost_update;
       if (Array.isArray(c?.skill_boosts) && c.skill_boosts.length){
@@ -2348,6 +2389,7 @@
       if (t === 'nerfed') return 'nerfed';
       if (t === 'reworked') return 'reworked';
       if (t === 'new') return 'new';
+      if (t === 'fixed' || t === 'adjusted') return 'fix';
       return 'skill-boost';
     }
 
@@ -2363,13 +2405,15 @@
       const d = document.createElement('span');
       d.className = 'dot ' + cls;
       el.appendChild(d);
-      el.appendChild(document.createTextNode(balanceLabel(update)));
+      el.appendChild(document.createTextNode(`${tidy(update.patch)} ${balanceLabel(update)}`));
       return el;
     }
 
     function makeSearchBlob(c){
-      const balance = getBalanceUpdate(c);
-      const boost = getSkillBoostUpdate(c);
+      const history = getSkillHistory(c).flatMap(u => [
+        tidy(u.patch), balanceLabel(u), tidy(u.change_type),
+        ...(Array.isArray(u.changes) ? u.changes : []).map(x => typeof x === 'string' ? x : `${tidy(x?.field)} ${tidy(x?.before)} ${tidy(x?.after)} ${tidy(x?.note)}`)
+      ]);
       return [
         tidy(c?.name),
         tidy(c?.role),
@@ -2377,11 +2421,7 @@
         tidy(c?.skill),
         tidy(c?.description),
         getMSDesc(c),
-        tidy(balance?.label),
-        tidy(balance?.change_type),
-        ...(Array.isArray(balance?.changes) ? balance.changes.map(x => `${tidy(x?.field)} ${tidy(x?.before)} ${tidy(x?.after)} ${tidy(x?.note)}`) : []),
-        tidy(boost?.label),
-        ...(Array.isArray(boost?.changes) ? boost.changes : [])
+        ...history
       ].filter(Boolean).join(' ').toLowerCase();
     }
 
@@ -3037,8 +3077,7 @@
 
       const card = document.createElement('div');
       const balanceUpdate = getBalanceUpdate(c);
-      const boostUpdate = getSkillBoostUpdate(c);
-      const balanceBadgeUpdate = [balanceUpdate, boostUpdate].find(isLatestPatch);
+      const balanceBadgeUpdate = getCardUpdate(c);
       card.className = 'char-card ' + (passive ? 'passive-skill' : 'active-skill') + (meta ? ' is-meta' : '')
         + (isLatestPatch(balanceUpdate) ? (' has-balance-' + balanceClass(balanceUpdate.change_type)) : '');
       card.setAttribute('tabindex','0');
@@ -3057,6 +3096,7 @@
 
       const metaDot = document.createElement('span');
       metaDot.className = 'meta-dot';
+      metaDot.textContent = 'META';
 
       const roleDot = document.createElement('span');
       roleDot.className = 'role-dot' + (catCls ? (' ' + catCls) : '');
@@ -3067,9 +3107,9 @@
 
       if (balanceBadgeUpdate){
         const balanceBadge = document.createElement('span');
-        balanceBadge.className = 'balance-badge ' + balanceClass(balanceBadgeUpdate.change_type);
-        balanceBadge.textContent = balanceLabel(balanceBadgeUpdate);
-        balanceBadge.title = balanceLabel(balanceBadgeUpdate);
+        balanceBadge.className = 'balance-badge ' + balanceClass(balanceBadgeUpdate.change_type) + (isLatestPatch(balanceBadgeUpdate) ? '' : ' older');
+        balanceBadge.textContent = cardLabel(balanceBadgeUpdate);
+        balanceBadge.title = `${tidy(balanceBadgeUpdate.patch)} ${balanceLabel(balanceBadgeUpdate)}`;
         thumb.appendChild(balanceBadge);
       }
 
@@ -3355,22 +3395,48 @@
 
 
 
+    function renderUsageSection(character){
+      const block = document.getElementById('infoUsageBlock');
+      const list = document.getElementById('infoUsageList');
+      const u = character?.br_usage;
+      list.innerHTML = '';
+      block.style.display = u ? '' : 'none';
+      if (!u) return;
+      document.getElementById('infoUsageTitle').textContent = `${tidy(u.event)} usage (BR)`;
+      [['Squads that ran it, whole event', u.squad_pct], ['Squads that ran it, Grand Finals', u.grand_finals_pct]].forEach(([label, pct]) => {
+        const row = document.createElement('div');
+        row.className = 'usage-row';
+        const name = document.createElement('span');
+        name.textContent = label;
+        const value = document.createElement('strong');
+        value.textContent = `${pct}%`;
+        const bar = document.createElement('div');
+        bar.className = 'usage-bar';
+        const fill = document.createElement('i');
+        fill.style.width = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`;
+        bar.appendChild(fill);
+        row.append(name, value, bar);
+        list.appendChild(row);
+      });
+      const note = document.createElement('p');
+      note.className = 'usage-note';
+      note.textContent = `Played on ${tidy(u.patch)}, before later balance changes. BR meta = in at least 25% of squads.`;
+      list.appendChild(note);
+    }
+
     function renderBalanceSection(character){
-      const balance = getBalanceUpdate(character);
-      const boost = getSkillBoostUpdate(character);
+      const history = getSkillHistory(character);
 
       if (!infoBalanceBlock || !infoBalanceList || !infoBalanceTitle) return;
 
       infoBalanceList.innerHTML = '';
-      if (!balance && !boost){
+      if (!history.length){
         infoBalanceBlock.style.display = 'none';
         return;
       }
 
       infoBalanceBlock.style.display = '';
-      infoBalanceTitle.textContent = balance
-        ? (balance.change_type === 'new' ? `${tidy(balance.patch)} — New Character` : `${tidy(balance.patch) || 'OB54'} Balance Update — ${balanceLabel(balance)}`)
-        : `${tidy(boost?.patch) || 'OB54'} Skill Boost Update`;
+      infoBalanceTitle.textContent = 'Skill history (OB54 onwards, newest first)';
 
       function addBalanceNote(update, title){
         if (!update) return;
@@ -3393,13 +3459,26 @@
         changes.forEach(change => {
           const li = document.createElement('li');
           if (typeof change === 'string'){
-            li.textContent = change;
+            li.textContent = change.replace(/^Added Skill Boost option:\s*/, 'Option: ');
           } else {
             const field = tidy(change?.field);
             const before = tidy(change?.before);
             const after = tidy(change?.after);
             const note = tidy(change?.note);
-            li.textContent = `${field ? field + ': ' : ''}${before && after ? before + ' → ' + after : ''}${note ? ' — ' + note : ''}`.trim() || 'Updated.';
+if (field){
+              const b = document.createElement('b');
+              b.textContent = field + ': ';
+              li.appendChild(b);
+            }
+            if (before && after){
+              const old = document.createElement('span');
+              old.className = 'balance-old';
+              old.textContent = before;
+              const now = document.createElement('b');
+              now.textContent = after;
+              li.append(old, ' → ', now, note ? '. ' : '');
+            }
+            li.appendChild(document.createTextNode(note || (before && after) ? note : 'Updated.'));
           }
           list.appendChild(li);
         });
@@ -3416,8 +3495,7 @@
         infoBalanceList.appendChild(box);
       }
 
-      if (balance) addBalanceNote(balance, balance.change_type === 'new' ? `Added in ${tidy(balance.patch)}` : 'Compared with the previous character.json');
-      if (boost) addBalanceNote(boost, 'OB54 Skill Boost note');
+      history.forEach(update => addBalanceNote(update, tidy(update.patch)));
     }
 
     function renderCounterSection(character){
@@ -3542,15 +3620,14 @@
       infoBadges.innerHTML = '';
       infoBadges.appendChild(badgeDot(isPassive(c) ? 'passive' : 'active', isPassive(c) ? 'Passive Skill' : 'Active Skill'));
       if (metaFlag) infoBadges.appendChild(badgeDot('meta', 'Meta'));
-      const balanceUpdate = getBalanceUpdate(c);
-      const boostUpdate = getSkillBoostUpdate(c);
-      if (isLatestPatch(balanceUpdate)) infoBadges.appendChild(balancePill(balanceUpdate));
-      if (isLatestPatch(boostUpdate)) infoBadges.appendChild(balancePill(boostUpdate));
+      const cardUpdate = getCardUpdate(c);
+      if (cardUpdate) infoBadges.appendChild(balancePill(cardUpdate));
 
       infoSkillTitle.textContent = 'Skill: ' + (skill || '—') + (useMS ? ' • (MS)' : '');
       infoSkillDesc.textContent = (st ? (st + ' — ') : '') + (desc || '—');
       infoRole.textContent = role;
 
+      renderUsageSection(c);
       renderBalanceSection(c);
       infoCounterTitle.textContent = 'Character Counters';
       renderCounterSection(c);

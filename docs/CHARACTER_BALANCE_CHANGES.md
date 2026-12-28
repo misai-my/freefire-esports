@@ -1,16 +1,47 @@
-# Character Balance Changes — previous character.json vs updated character.json
+# Character skill changes, OB54 onwards
 
-This file lists gameplay-relevant character balance changes found by comparing the previous character.json against the updated character.json. Formatting-only text fixes were ignored.
+Newest first. Taken from character.json.
 
-| Character | Indicator | Changes | Clash Squad note |
-|---|---|---|---|
-| Chrono | BUFF | Cooldown: 60s → 45s<br>Force field rule: Basic force-field text only → Cannot attack outside enemies from inside the field | Strongest impact is round tempo: Chrono can contest more buy-rounds and late-round retakes because the cooldown is shorter. |
-| Maro | NERF | Maximum distance damage bonus: 25% → 20% | Less threatening on long lanes; still rewards marks and clean distance fights, but the ceiling is lower. |
-| Nero | NERF | Plushie HP: 150 HP → 1 HP<br>Enemy HP loss: 10 HP/s → 6 HP/s | Still useful for anti-Gloo control, but CS teams can now counter it faster by clearing the plushie immediately. |
-| Nikita | NERF | Reload speed bonus: 30% → 20% | Anti-heal remains valuable versus sustain comps, but the direct reload tempo is weaker. |
-| Olivia | BUFF | Single-target healing spread: 80% → 90%<br>Healing spread radius: 15m → 20m | Better for grouped CS reset rounds, especially when the team plays close enough to benefit from healing spread. |
-| Oscar | NERF | Cooldown: 45s → 60s | Still a premium Gloo-breaking entry tool, but teams must be more careful with when they commit the dash. |
+## OB56
 
-## Skill Boost additions
+| Character | Type | Changes |
+|---|---|---|
+| A124 | REWORK | Range: 8m wave → 30m field that passes through cover (Old value from earlier site data.)<br>Skill lock: 20s → 10s (Old value from earlier site data.)<br>Cooldown: 75s → 60s (Old value from earlier site data.)<br>New effects: Briefly reveals enemies hit and interrupts their interactions. Damage stays at 25. |
+| Frey | NEW | New passive: each hit landed cuts bullet and throwable damage taken by 1%, up to 12%. Stacks clear after 10s without a hit. |
+| Kenta | BUFF | 20% damage reduction: 5s, only after teleporting → 8s, starts right away<br>Tempest speed: 8.6 m/s → 9.8 m/s<br>Tempest hit radius: 0.6m → 0.25m (Less likely to get stuck on obstacles.) |
+| Nero | BUFF | Plushie HP: 1 HP → 80 HP |
+| Orion | NERF | Slower while transformed: 5% → 15% (Old value from earlier site data.) |
+| Ray | BUFF | Knocks enemies at: 30 HP → 35 HP<br>Mark lasts: 10s → 15s |
+| Steffie | REWORK | Charges: 1 → 2, so two separate 15s zones (Old value from earlier site data.)<br>On use: Gives 40 temporary SP.<br>Inside the zone: Restores 10% armor durability per second, plus 10 SP/s up to 20. Overlaps don’t stack. |
+| Wukong | BUFF | Slower while a bush: 10% → 5% |
 
-The following characters also received OB54 Skill Boost metadata in the updated package: Alok, Chrono, Homer, Kassie, Koda, Oscar, Skyler, and Wukong. These are shown as Skill Boost notes, not buff/nerf labels unless the base character values also changed.
+## OB55
+
+| Character | Type | Changes |
+|---|---|---|
+| Kenta | REWORK | Skill: Frontal shield → Traveling tempest that passes through Gloo Walls for 8s and deals 25 damage<br>Second tap: Teleports to the tempest and gives 20% damage reduction for 5s.<br>Cooldown: 45s. |
+| Luna | NERF | Fire rate bonus: 8% → 5%<br>Movement speed after a hit: Unchanged. |
+| Morse | NERF | Aim assist works on him within: 4m → 12m<br>Longest stealth: 15s → 13s |
+| Nero | FIX | Plushie: No longer gets stuck in the ground. |
+| Santino | FIX | Collision: Fixed a bug that let players get stuck or reach areas they shouldn’t. |
+| Skyler | VISUAL FIX | Skill effect: Now visible across its full range of over 100m. Not a range buff. |
+| Wukong | BUFF | Cooldown: 90s → 75s |
+
+## OB54
+
+| Character | Type | Changes |
+|---|---|---|
+| Alok | SKILL BOOST | Added Skill Boost option: Speed Remix — Aura range increases to 10m and teammates inside receive a 16% speed boost.<br>Added Skill Boost option: Heal Remix — While the skill is active, restores 20 HP/s. |
+| Chrono | BUFF | Cooldown: 60s → 45s (More frequent force-field availability in CS entries, retakes, and resets.)<br>Force field rule: Basic force-field text only → Cannot attack outside enemies from inside the field (Shown as a note so the cooldown buff is not over-read.) |
+| Chrono | SKILL BOOST | Added Skill Boost option: Time Veil — Force field cannot be seen through and blocks 1000 DMG.<br>Added Skill Boost option: Time Drift — Force field moves with the user and blocks 600 DMG; tap again to anchor it. |
+| Homer | SKILL BOOST | Added Skill Boost option: UAV Shockwave — After hitting an enemy, activates one scan around the impact area; CS scan range is 30m for 5s.<br>Added Skill Boost option: Super Drone — Launches an enhanced drone and starts gliding with a 15% speed boost for 15s. |
+| Kassie | SKILL BOOST | Added Skill Boost option: Mutual Focus — Focused Therapy restores 60 HP to self while healing the teammate.<br>Added Skill Boost option: Echoed Bond — Creates mini Kassies behind self and target teammate. Each mini Kassie deals 5 DMG when their player lands a shot. Cooldown: 0.2s. |
+| Koda | SKILL BOOST | Added Skill Boost option: Synced Vision — Marks enemies revealed during the first detection interval for 3s and shares the information with teammates.<br>Added Skill Boost option: Imprinted Vision — Each revealed enemy gains stackable imprints up to 3; attacking activates imprints for 10 extra DMG per stack. |
+| Maro | NERF | Maximum distance damage bonus: 25% → 20% (Reduces long-range finishing power.) |
+| Nero | NERF | Plushie HP: 150 HP → 1 HP (Much easier to shoot and remove before the zone controls the fight.)<br>Enemy HP loss: 10 HP/s → 6 HP/s (Lower drain pressure inside the dreamy space.) |
+| Nikita | NERF | Reload speed bonus: 30% → 20% (Lower weapon-handling advantage during repeated duels.) |
+| Olivia | BUFF | Single-target healing spread: 80% → 90% (More healing value reaches nearby teammates.)<br>Healing spread radius: 15m → 20m (Easier to cover grouped teammates in reset fights.) |
+| Oscar | NERF | Cooldown: 45s → 60s (Missed entry timing is more punishable.) |
+| Oscar | SKILL BOOST | Added Skill Boost option: Phantom Dash — Summons phantom forms to increase dash range.<br>Added Skill Boost option: Sustained Dash — Extends dash duration to 8s; dash starts slower and gains speed over time. |
+| Skyler | SKILL BOOST | Added Skill Boost option: Sticky Rhythm — After Riptide Rhythm hits, creates a small area that follows the nearest enemy and damages Gloo Walls inside it.<br>Added Skill Boost option: Split Rhythm — Searches for Gloo Walls within 75m for 15s and sends waves at up to 3 walls at the same time. |
+| Wukong | SKILL BOOST | Added Skill Boost option: Camo Decoy — Leaves a moving Wukong decoy at the original location; decoy disappears after 10 DMG, 10s, or return to human form.<br>Added Skill Boost option: Cloned Camo — Transforms into a bush while creating two extra bushes for 10s. |
